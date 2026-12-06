@@ -22,7 +22,7 @@
     "compare": "node --experimental-strip-types --disable-warning=ExperimentalWarning compare/cli.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@types/node": "^22.10.0",
     "typescript": "^5.9.3",
     "vitest": "5.1.2"
