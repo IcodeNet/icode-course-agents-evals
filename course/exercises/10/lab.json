@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "The agent loop",
+  "description": "Build the loop at the heart of every agent: ask the model, run the tools it asks for, send the results back, and stop on an answer or a turn limit.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "task": "Implement scriptedModel and runAgent in index.ts, then run the tests."
+}

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "Course title · Replace with your course's subject",
+  "title": "AI Agents and Evals · Build a tool-using agent and measure it",
   "repository": "https://github.com/IcodeNet/icode-course-agents-evals",
   "tracks": [
     {
@@ -22,8 +22,8 @@
       "title": "Module 0 · Welcome",
       "exercises": [
         {
-          "id": "course-orientation",
-          "title": "How this course works",
+          "id": "what-you-build-in-this-course",
+          "title": "What you build in this course",
           "steps": [
             "01"
           ]
@@ -38,21 +38,35 @@
       ]
     },
     {
-      "id": "module-01-first-topic",
-      "title": "Module 1 · Your first topic",
+      "id": "module-01-agents-and-tool-use",
+      "title": "Module 1 · Agents and tool use",
       "exercises": [
         {
-          "id": "slugify",
-          "title": "Turn titles into URL slugs",
+          "id": "the-agent-loop",
+          "title": "The agent loop",
           "steps": [
-            "03"
+            "10"
+          ]
+        },
+        {
+          "id": "tool-schemas-and-argument-validation",
+          "title": "Tool schemas and argument validation",
+          "steps": [
+            "11"
+          ]
+        },
+        {
+          "id": "stopping-conditions",
+          "title": "Stopping conditions",
+          "steps": [
+            "12"
           ]
         },
         {
           "id": "module-recap",
           "title": "Recap: what we learned",
           "steps": [
-            "04"
+            "13"
           ]
         }
       ]
