@@ -64,7 +64,7 @@ From `course/`:
 | `npm start` | Starts the workshop UI (5173) and its API (4317) |
 | `npm run typecheck` | Typechecks every starter and solution |
 | `npm run validate` | Checks the course structure, manifests and check questions |
-| `npm run certificate -- --name "Your name"` | Issues your certificate of completion once every hands-on step passes (also on the Finish page); `npm run certificate -- --verify <file>` checks one. It is a signed record on your machine: it shows the record is unchanged since it was issued, not who did the work |
+| `npm run certificate -- --name "Your name"` | Issues your certificate of completion once every hands-on step passes (also on the Finish page); `npm run certificate -- --verify <file>` checks one. It is a signed record on your machine: it shows the record is unchanged since it was signed by the key it names (compare its verification code with the one on the printed certificate), not who did the work |
 | `npm test` | Engine acceptance: every starter fails, every solution passes, and the learner journey works |
 | `npm run test:browser` | Drives the real workshop UI in Chromium (`npx playwright install chromium` first) |
 | `npm run test:tools` | Unit tests for the runner scripts in `icode/` |
