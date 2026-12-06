@@ -188,7 +188,7 @@ export async function main(argv, io) {
     if (billed) {
       out(`Estimated cost before anything runs (${golden.length} cases x ${repeats} repeats; tokens counted as characters / 4):`);
       for (const e of estimate) {
-        const cost = !e.paid ? "free" : e.priced ? `about $${(e.typicalUsd ?? 0).toFixed(4)}, at most $${(e.upperUsd ?? 0).toFixed(4)}` : "no price for this model: pass --prices <file>";
+        const cost = !e.paid ? "free" : e.priced ? `about $${(e.typicalUsd ?? 0).toFixed(4)}, high estimate $${(e.upperUsd ?? 0).toFixed(4)} (not a cap)` : "no price for this model: pass --prices <file>";
         out(`  ${e.id} (${e.model}): ~${e.tokens.input} input + ~${e.tokens.output} output tokens, ${cost}`);
       }
       out(values.prices ? `  Prices from ${values.prices}.` : "  These use EXAMPLE prices, not current rates: check each provider's pricing page.");

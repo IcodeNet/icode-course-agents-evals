@@ -321,6 +321,8 @@ describe("main", () => {
     expect(requests).toHaveLength(0);
     const text = t.out.join("\n");
     expect(text).toContain("Estimated cost before anything runs (3 cases x 3 repeats");
+    expect(text).toMatch(/openai \(gpt-4\.1-mini\): .*about \$\d+\.\d{4}, high estimate \$\d+\.\d{4} \(not a cap\)/);
+    expect(text).not.toContain("at most");
     expect(text).toContain("EXAMPLE prices, not current rates");
     expect(text).toContain("Re-run with --yes");
   });
@@ -449,5 +451,26 @@ describe("judge errors", () => {
     expect(providers[0].summary.passed).toBe(6);
     const md = renderCompareReport({ date: "d", where: { environment: "local machine", node: "v22", platform: "p" }, repeats: 2, providers, examplePrices: false });
     expect(md).toContain("not judged; judge stopped (auth error)");
+  });
+});
+
+describe("cost display", () => {
+  test("a free provider judged by a paid judge shows the judge's spend in the Markdown, matching the JSON total", async () => {
+    const agent = fakeProvider({ id: "ollama" });
+    const judge = fakeProvider({ id: "openai", paid: true, model: "gpt-4.1-mini" });
+    const results = await runCompare({ providers: [agent], judges: new Map([["ollama", judge]]), repeats: 1 });
+    const providers = summariseResults(results, { repeats: 1, prices: EXAMPLE_PRICES });
+    // Three judge calls of 100 input and 20 output tokens at the example gpt-4.1-mini prices.
+    const expected = (3 * 100 * 0.4 + 3 * 20 * 1.6) / 1_000_000;
+    expect(providers[0].cost.totalCostUsd).toBeCloseTo(expected, 12);
+    const md = renderCompareReport({ date: "d", where: { environment: "local machine", node: "v22", platform: "p" }, repeats: 1, providers, examplePrices: true });
+    expect(md).toContain(`| Total cost | free (local) + judge $${expected.toFixed(4)} (openai) |`);
+  });
+
+  test("a free provider that judges itself shows only its free label", async () => {
+    const agent = fakeProvider({ id: "ollama" });
+    const providers = summariseResults(await runCompare({ providers: [agent], judges: judgesFor([agent]), repeats: 1 }), { repeats: 1, prices: EXAMPLE_PRICES });
+    const md = renderCompareReport({ date: "d", where: { environment: "local machine", node: "v22", platform: "p" }, repeats: 1, providers, examplePrices: false });
+    expect(md).toContain("| Total cost | free (local) |");
   });
 });
