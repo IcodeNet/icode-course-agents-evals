@@ -2,11 +2,11 @@
 // Every starter must fail, every solution must pass, and the learner journey must work end to end.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { rmSync } from "node:fs";
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { copyCourse, scratchDir, stateHashes } from "./scratch.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const engine = resolve(root, process.env.ICODE_ENGINE_DIR || ".icode/engine");
@@ -103,18 +103,6 @@ async function authoredHashes(base) {
       result[name] = hash(await readFile(join(base, "exercises", name)));
   return result;
 }
-async function stateHashes(dir) {
-  const entries = await readdir(dir, { recursive: true, withFileTypes: true }).catch((error) => {
-    if (error.code === "ENOENT") return [];
-    throw error;
-  });
-  const result = {};
-  for (const e of entries) {
-    const name = relative(dir, join(e.parentPath, e.name)).split("\\").join("/");
-    result[name] = e.isFile() ? hash(await readFile(join(e.parentPath, e.name))) : e.isDirectory() ? "dir" : "other";
-  }
-  return result;
-}
 const before = await authoredHashes(root);
 // The learner's state: playgrounds, backups, runs and progress. The whole run leaves it byte for byte as it is.
 const learnerState = join(root, ".workshop");
@@ -122,16 +110,13 @@ const learnerStateBefore = await stateHashes(learnerState);
 // Starters, solutions and the learner journey run in a temporary copy of the course with its own .workshop, removed when
 // this process exits. The engine keeps a bounded number of backups per step, so journey backups in the learner's
 // .workshop would push out the learner's own; the copy keeps every engine write away from it.
-const scratch = await mkdtemp(join(tmpdir(), "icode-acceptance-"));
-process.on("exit", () => rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+const scratch = await scratchDir("acceptance");
 // A signal ends the process without an exit event. On Ctrl+C or SIGTERM the running test is stopped first (the engine runs
 // it in its own process group, which a terminal signal does not reach), then the process exits so the copy is removed.
 // The listener stays in place, so a second Ctrl+C during removal is caught too.
 const stop = new AbortController();
 for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143]]) process.on(signal, () => (stop.abort(), process.exit(code)));
-for (const name of ["course.json", "package.json", "tsconfig.json", "icode", "exercises"])
-  await cp(join(root, name), join(scratch, name), { recursive: true, filter: (src) => !/[\\/]node_modules([\\/]|$)/.test(relative(root, src)) });
-await symlink(join(root, "node_modules"), join(scratch, "node_modules"), "junction");
+await copyCourse(root, scratch);
 
 const courseFile = JSON.parse(await readFile(join(root, "course.json"), "utf8"));
 const results = [];
