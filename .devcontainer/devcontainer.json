@@ -1,7 +1,7 @@
 {
   "name": "AI Agents and Evals",
   // Node.js 22 (the course needs 22.13 or later) with git. A course that needs more tools adds devcontainer features here.
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:26",
   // Ollama is not installed here, so start-up time and storage stay small. The optional local model is
   // `cd course && npm run local-model` (docs/local-model.md): it prints Ollama's install command, then starts the
   // server and pulls a small model. A codespace has no GPU, so a local model runs on the CPU and replies slowly.
