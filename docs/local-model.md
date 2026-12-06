@@ -30,6 +30,8 @@ export OLLAMA_MODEL=qwen2.5:1.5b
 
 To use another model, set `OLLAMA_MODEL` before running it, for example `OLLAMA_MODEL=llama3.2:3b npm run local-model`. To use Ollama on another machine, set `OLLAMA_BASE_URL` to its https `/v1` address (plain http works only for this machine); the script then checks that server, never starts one here, and pulls the model onto it with this machine's `ollama` command. On Windows, install Ollama from its download page and set the two variables yourself.
 
+To compare the local model with others on the course's golden set, see [Real models](real-models.md).
+
 Stop the server with `pkill -f "ollama serve"` (or quit the Ollama app on macOS), and free the disk space with `ollama rm qwen2.5:1.5b`.
 
 ## In a codespace (possible, slow)

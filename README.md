@@ -23,6 +23,7 @@ The course is TypeScript on Node.js 22 with Vitest. Each module ends with a reca
 |---|---|
 | [`course/`](course/) | The course: `course.json`, the steps in `exercises/`, and the runner scripts in `icode/` with the engine pinned in `icode/engine.json` |
 | [`docs/authoring.md`](docs/authoring.md) | How to add or change a step |
+| [`docs/real-models.md`](docs/real-models.md) | Optional: running the agent, evals and judge against real models (Ollama, OpenAI, Anthropic) and comparing them; the graded course never needs it |
 | [`docs/learner-review-rubric.md`](docs/learner-review-rubric.md) | The review the course passes before it is listed |
 | [`AGENTS.md`](AGENTS.md) | Rules for AI agents working on the course |
 | [`.github/workflows/`](.github/workflows/) | CI (`verify` and `course`) and link health |

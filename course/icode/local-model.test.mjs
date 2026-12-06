@@ -53,7 +53,8 @@ describe("settings", () => {
   test("reads OLLAMA_BASE_URL and OLLAMA_MODEL, and refuses values that are not a URL or a model name", () => {
     expect(settings({ OLLAMA_BASE_URL: "https://gpu-box.example:11434/v1/", OLLAMA_MODEL: "llama3.2:1b" })).toMatchObject({ apiRoot: "https://gpu-box.example:11434", model: "llama3.2:1b", local: false });
     expect(settings({ OLLAMA_BASE_URL: "not a url" }).error).toMatch(/not a URL/);
-    expect(settings({ OLLAMA_BASE_URL: "file:///etc" }).error).toMatch(/http/);
+    expect(settings({ OLLAMA_BASE_URL: "file:///etc" }).error).toBe("OLLAMA_BASE_URL must start with http:// or https://, not file:");
+    expect(settings({ OLLAMA_BASE_URL: "ftp://files.example/v1" }).error).toBe("OLLAMA_BASE_URL must start with http:// or https://, not ftp:");
     expect(settings({ OLLAMA_MODEL: "x; rm -rf ~" }).error).toMatch(/not a model name/);
   });
 
