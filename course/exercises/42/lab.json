@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "Position and verbosity bias",
+  "description": "Catch two biases that fool judges: swap the order of a pairwise comparison to expose position bias, and correlate scores with length to expose verbosity bias.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "task": "Implement isConsistent, comparePair, positionStats, pearson and verbosityCheck in index.ts, then run the tests."
+}

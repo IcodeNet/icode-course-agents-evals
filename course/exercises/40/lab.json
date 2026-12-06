@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "Rubrics and judge prompts",
+  "description": "Grade what checks cannot with a model as the judge: write a rubric with anchors, build a prompt that keeps the answer as data, and parse the verdict strictly.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "task": "Implement escapeTags, buildJudgePrompt, parseVerdict and judgeWithRetry in index.ts, then run the tests."
+}

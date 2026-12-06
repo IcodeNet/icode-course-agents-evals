@@ -138,6 +138,40 @@
           ]
         }
       ]
+    },
+    {
+      "id": "module-04-llm-as-judge",
+      "title": "Module 4 · LLM-as-judge",
+      "exercises": [
+        {
+          "id": "rubrics-and-judge-prompts",
+          "title": "Rubrics and judge prompts",
+          "steps": [
+            "40"
+          ]
+        },
+        {
+          "id": "calibration-and-agreement",
+          "title": "Calibration and agreement",
+          "steps": [
+            "41"
+          ]
+        },
+        {
+          "id": "position-and-verbosity-bias",
+          "title": "Position and verbosity bias",
+          "steps": [
+            "42"
+          ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "43"
+          ]
+        }
+      ]
     }
   ]
 }
