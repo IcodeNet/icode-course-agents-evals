@@ -1,17 +1,32 @@
-// Example step: replace this exercise with your course's own orientation hands-on.
-export type Version = [number, number, number];
+// Harbour Analytics support tickets: the data model the triage agent works on, and a keyword baseline it must beat.
 
-/** The oldest Node.js release this course supports. */
-export const MINIMUM_NODE: Version = [22, 13, 0];
+export type Category = "billing" | "access" | "data" | "bug" | "other";
 
-/** Reads `major.minor[.patch]` from text such as "v22.13.0" or "git version 2.47.1". */
-export function parseVersion(text: string): Version {
-  // TODO: find the first major.minor[.patch] in the text; a missing patch is 0. Throw "Not a version: <text>" otherwise.
-  throw new Error("Not implemented: parseVersion");
+export interface Ticket {
+  id: string;
+  customer: string;
+  subject: string;
+  body: string;
 }
 
-/** True when `version` is the same as or newer than `minimum`, comparing each part as a number. */
-export function atLeast(version: Version, minimum: Version): boolean {
-  // TODO: compare major, then minor, then patch.
-  throw new Error("Not implemented: atLeast");
+/** Keyword rules for the baseline, checked in this order. The first category with a matching keyword wins. */
+export const KEYWORDS: ReadonlyArray<[Exclude<Category, "other">, readonly string[]]> = [
+  ["billing", ["invoice", "refund", "charge", "billing", "payment"]],
+  ["access", ["password", "log in", "login", "locked", "sso", "2fa"]],
+  ["data", ["export", "csv", "import", "dashboard", "report"]],
+  ["bug", ["error", "crash", "broken", "500", "bug"]],
+];
+
+/** Checks that raw input is a ticket with four non-empty text fields, and returns it with each field trimmed. */
+export function parseTicket(raw: unknown): Ticket {
+  // TODO: reject anything that is not a plain object with "Invalid ticket: not an object".
+  // Check id, customer, subject and body in that order: each must be a string that is not blank,
+  // or throw "Invalid ticket: <field>". Return a new ticket with every field trimmed.
+  throw new Error("Not implemented: parseTicket");
+}
+
+/** The baseline: the first category in KEYWORDS whose keyword appears in the subject or body, ignoring case. */
+export function keywordCategory(ticket: Ticket): Category {
+  // TODO: lower-case the subject and body, then return the first category with a keyword in the text, or "other".
+  throw new Error("Not implemented: keywordCategory");
 }

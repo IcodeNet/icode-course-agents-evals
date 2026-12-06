@@ -1,20 +1,42 @@
-// Example step: replace this exercise with your course's own orientation hands-on.
-export type Version = [number, number, number];
+// Harbour Analytics support tickets: the data model the triage agent works on, and a keyword baseline it must beat.
 
-/** The oldest Node.js release this course supports. */
-export const MINIMUM_NODE: Version = [22, 13, 0];
+export type Category = "billing" | "access" | "data" | "bug" | "other";
 
-/** Reads `major.minor[.patch]` from text such as "v22.13.0" or "git version 2.47.1". */
-export function parseVersion(text: string): Version {
-  const match = /(\d+)\.(\d+)(?:\.(\d+))?/.exec(text);
-  if (!match) throw new Error(`Not a version: ${text}`);
-  return [Number(match[1]), Number(match[2]), Number(match[3] ?? 0)];
+export interface Ticket {
+  id: string;
+  customer: string;
+  subject: string;
+  body: string;
 }
 
-/** True when `version` is the same as or newer than `minimum`, comparing each part as a number. */
-export function atLeast(version: Version, minimum: Version): boolean {
-  for (let i = 0; i < 3; i++) {
-    if (version[i] !== minimum[i]) return version[i] > minimum[i];
+/** Keyword rules for the baseline, checked in this order. The first category with a matching keyword wins. */
+export const KEYWORDS: ReadonlyArray<[Exclude<Category, "other">, readonly string[]]> = [
+  ["billing", ["invoice", "refund", "charge", "billing", "payment"]],
+  ["access", ["password", "log in", "login", "locked", "sso", "2fa"]],
+  ["data", ["export", "csv", "import", "dashboard", "report"]],
+  ["bug", ["error", "crash", "broken", "500", "bug"]],
+];
+
+const FIELDS = ["id", "customer", "subject", "body"] as const;
+
+/** Checks that raw input is a ticket with four non-empty text fields, and returns it with each field trimmed. */
+export function parseTicket(raw: unknown): Ticket {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new Error("Invalid ticket: not an object");
+  const record = raw as Record<string, unknown>;
+  const ticket: Partial<Ticket> = {};
+  for (const field of FIELDS) {
+    const value = record[field];
+    if (typeof value !== "string" || value.trim() === "") throw new Error(`Invalid ticket: ${field}`);
+    ticket[field] = value.trim();
   }
-  return true;
+  return ticket as Ticket;
+}
+
+/** The baseline: the first category in KEYWORDS whose keyword appears in the subject or body, ignoring case. */
+export function keywordCategory(ticket: Ticket): Category {
+  const text = `${ticket.subject} ${ticket.body}`.toLowerCase();
+  for (const [category, words] of KEYWORDS) {
+    if (words.some((word) => text.includes(word))) return category;
+  }
+  return "other";
 }

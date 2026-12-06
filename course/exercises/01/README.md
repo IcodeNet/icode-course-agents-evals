@@ -1,79 +1,78 @@
-# How this course works
-
-> **Example step.** This step shows the shape every lesson in a course made from the template follows. Replace its
-> content with your course's own orientation, and keep the headings.
+# What you build in this course
 
 ## Concept
 
-This course teaches one subject through short steps. Each step explains an idea, checks that you understood it, and then proves it in code: you make a failing starter pass its tests.
-
-The course states its subject, who it is for and what you build here. Replace this paragraph with that.
+Harbour Analytics is a fictional company that sells a data analytics product. Its support desk gets tickets about invoices, locked accounts, broken exports and error pages. In this course you build a **support-triage agent** for that desk: a program that reads a ticket, looks things up with tools, and routes the ticket to the right team with a priority and a reason. Then you build the part most teams skip: the **eval suite** that tells you, with numbers, whether the agent is any good.
 
 ```text
-Module 0   Welcome: how the course works, and a recap
-Module 1   Your first topic: one hands-on step, and a recap
+Module 0   Welcome: the ticket model and a baseline to beat
+Module 1   Agents and tool use: the loop, tool schemas, stopping conditions
+Module 2   MCP: a tiny tool server, tested in-process, and a client for the agent
+Module 3   Eval datasets and metrics: golden sets, checks, pass rates, CI gates
+Module 4   LLM-as-judge: rubrics, calibration, agreement and bias
+Module 5   Tracing and dashboards: traces, cost and latency, an eval report
 ```
 
-Why it matters: a course that runs its own claims is easier to trust and easier to keep correct. Every hands-on step has tests, so "it works" is something you can check, not something you are told.
+Everything runs offline. Wherever a real system calls a language model, this course uses a **scripted fake**: a model or judge that returns responses you write in advance. That makes every test deterministic and free, and it puts the focus where the engineering is: the loop around the model, the contracts with tools, and the measurements.
+
+Why it matters: an agent that looks right in a demo can still route one ticket in five to the wrong team. Without an eval suite nobody finds out until customers complain. With one, every change to a prompt, a tool or a model is checked against the same cases before it ships.
 
 ## Theory
 
-**A step.** Each step is a folder with a lesson (this README), a starter (`problem/`, shown as **Starter**), tests and a reference solution (`solution/`, shown as **Solution**). You edit your own copy of the starter in **Your code**, and the tests run with **Run tests**. A starter always fails with `Not implemented: <function>`. Your job is to make it pass.
+**How a step works.** Each step has a lesson (this page), a starter (**Starter**), tests and a reference solution (**Solution**). You edit your copy in **Your code** and press **Run tests**. A starter fails with `Not implemented: <function>` until you write the function. The tests are the specification, so read them first. **Compare** shows your code next to the solution when you are stuck, and **Reset your code to the starter** brings the starter back and keeps a backup. Your work is saved in `.workshop/` in the course folder.
 
-**Tests are the specification.** Read them before you write code. They are practice feedback, not grading: they are not tamper-proof and do not need to be.
+**Parse at the boundary.** Tickets arrive from email, a web form and an API, so a ticket is untrusted input until it is checked. `parseTicket` turns unknown data into a typed `Ticket` or fails with a message that names the bad field. Every later step can then rely on the type instead of re-checking.
 
-**Your work is saved.** It lives in `.workshop/` in the course folder and survives restarts. **Reset your code to the starter** (in the **More actions** menu) restores the starter and keeps a backup. **Compare** shows your code next to the solution when you are stuck.
+**Start with a baseline.** Before building anything clever, write the simplest thing that could work and measure it. Here that is `keywordCategory`: a list of keywords per category, checked in order. A baseline gives you a number to beat. If the agent cannot beat a keyword list on your own tickets, it is not worth its cost and latency.
 
-**Check questions.** Every step has a few questions. You answer first, then see the answer and why it is right.
-
-**Recaps.** A module ends with a recap: what each step solved, what changes in production, and the module's further reading. A recap has no tests.
+**Know the baseline's blind spots.** "Why did you take money twice this month?" is a billing ticket with no billing keyword in it. Keyword rules miss paraphrases, while a language model handles them well, which is why teams reach for a model. The same flexibility makes a model's output hard to predict, which is why the second half of the course is about evals.
 
 ## Check questions
 
 ```question
-id: starter-fails
-prompt: 'You open a step and **Run tests** fails with "Not implemented: parseVersion". What does that tell you?'
+id: why-fake-model
+prompt: Why does this course use a scripted fake model instead of calling a real one?
 options:
-  - The workshop is broken and needs reinstalling
-  - The step is set up correctly and is waiting for you to implement parseVersion
-  - The tests are wrong
-answer: The step is set up correctly and is waiting for you to implement parseVersion
+  - Real models cannot call tools
+  - A scripted model returns known responses, so tests are deterministic, free and runnable offline
+  - Scripted models are more accurate than real ones
+answer: A scripted model returns known responses, so tests are deterministic, free and runnable offline
 explanation: >-
-  Every starter fails on purpose, on the unimplemented function and not on setup. A starter that fails for any other
-  reason, such as a missing module or a syntax error, is a real problem worth reporting.
+  The code around the model (the loop, tool validation, scoring, reporting) is ordinary software and deserves ordinary
+  tests. A fake that returns fixed responses lets those tests run the same way every time, with no key or bill.
 ```
 
 ```question
-id: version-compare
-prompt: Why does a version check compare 22.9 and 22.13 part by part as numbers, rather than as text?
-options:
-  - Text comparison is slower
-  - As text, "22.9" sorts after "22.13" because "9" is greater than "1", so an older release would pass
-  - Version strings cannot be compared as text in TypeScript
-answer: As text, "22.9" sorts after "22.13" because "9" is greater than "1", so an older release would pass
+id: why-baseline
+prompt: Why write a keyword baseline before building the agent?
+answer: It gives a cheap, measurable reference. The agent has to beat it on the same tickets to justify its extra cost, latency and unpredictability.
 explanation: >-
-  Text compares character by character. Splitting the version into numbers and comparing major, then minor, then
-  patch gives the order people mean.
+  Without a baseline you cannot tell whether a model adds value. A simple rule-based score on the same cases turns
+  "the agent seems good" into "the agent gets 18 more tickets right out of 100".
 ```
 
 ```question
-id: why-tests-first
-prompt: Why does each hands-on step give you the tests before you write any code?
-answer: The tests are the specification. They say exactly what the code must do, and they tell you, and anyone reviewing the course, when it does.
+id: parse-boundary
+prompt: Where should a ticket from an external form be validated?
+options:
+  - Inside every function that reads a field
+  - Once, where it enters the system, turning unknown data into a typed Ticket or a clear error
+  - Nowhere; TypeScript types check it at run time
+answer: Once, where it enters the system, turning unknown data into a typed Ticket or a clear error
 explanation: >-
-  A test you can run is a claim you can check. Reading it first turns a vague task into a list of concrete cases,
-  including the edge cases that are easy to miss.
+  TypeScript types disappear at run time, so they cannot check incoming data. Parsing once at the boundary means the
+  rest of the code can trust the type.
 ```
 
 ## Hands-on
 
-Write a small version check, the kind a setup script uses to say whether a machine is ready. Implement in `index.ts`:
+Implement in `index.ts`:
 
-- `parseVersion(text)` reads `major.minor[.patch]` from text such as `v22.13.0`, `10.9.2` or `git version 2.47.1`. A missing patch is `0`. Text without a version throws `Not a version: <text>`.
-- `atLeast(version, minimum)` is true when `version` is the same as or newer than `minimum`, comparing major, then minor, then patch as numbers.
+- `parseTicket(raw)` returns a `Ticket` with `id`, `customer`, `subject` and `body` trimmed. Anything that is not a plain object throws `Invalid ticket: not an object`. The first field (in that order) that is missing, not text, or blank throws `Invalid ticket: <field>`. Extra fields are dropped.
+- `keywordCategory(ticket)` returns the first category in `KEYWORDS` with a keyword in the subject or body, ignoring case, or `"other"`.
 
-Then compare with the real thing: in a terminal in `course/`, run `npm run doctor`. It checks Node.js and npm for the workshop engine.
+The last test documents the baseline's blind spot: it passes when your baseline misses the paraphrased billing ticket, as it should.
 
 ## Recap and next
 
-You know how a step is built, where your work is kept and how to get unstuck, and you have written a version check that compares numbers, not text. **Next:** the Module 0 recap.
+You have the ticket model every later step uses and a baseline to beat. **Next:** the Module 0 recap, then Module 1 builds the agent loop.

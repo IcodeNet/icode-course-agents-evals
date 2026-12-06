@@ -1,46 +1,45 @@
 # Recap: what we learned
 
-> **Example recap.** Replace it with the recap of your own Module 0, and keep the headings.
-
-Module 0 sets up the habit the rest of the course depends on: a specification you can run. This recap goes back over the module's step: the problem it solves, how the course handles it, and what a team does at work.
+Module 0 sets out what the course builds, a support-triage agent for Harbour Analytics and the eval suite that measures it, and the two habits the rest depends on: parse input at the boundary, and measure against a baseline.
 
 There is no hands-on in this step. `notes.md` is yours to fill in.
 
 ## What each step solved
 
-### 0.1 · How this course works
+### 0.1 · What you build in this course
 
-- **The problem.** "It works on my machine" is not evidence, and a version check that compares text lets an older release through.
-- **Our approach.** Tests as the specification, starters that fail with `Not implemented`, and a version check that compares each part as a number.
-- **In production?** Yes. Teams pin the versions they need in one place (`engines` in `package.json`, a dev container image) and check them in CI and in setup scripts, with messages that say what to run next.
+- **The problem.** Tickets arrive as untrusted data from several channels, and there is no reference point for judging whether an agent helps.
+- **Our approach.** `parseTicket` turns unknown input into a typed `Ticket` or a named error, and `keywordCategory` is an ordered keyword baseline with a documented blind spot.
+- **In production?** Yes, with more. Teams parse with a schema library so the type and the check come from one definition, log rejected input for review, and keep the baseline running in the eval suite so every model change is compared with it.
 
 ## Check questions
 
 ```question
-id: recap-evidence
-prompt: A teammate says a change "works". What does this course treat as evidence that it does?
-answer: A test or command you can run, with its output, such as the step's tests passing or `npm run doctor` reporting ready.
+id: recap-baseline-blind-spot
+prompt: The baseline routes "Why did you take money twice?" to other. What does that tell you?
+options:
+  - The ticket data is wrong
+  - Keyword rules miss paraphrases, which is the gap a model-based agent has to close, and an eval has to measure
+  - Keyword baselines are useless and should be deleted
+answer: Keyword rules miss paraphrases, which is the gap a model-based agent has to close, and an eval has to measure
 explanation: >-
-  A statement can be wrong without anyone noticing. A test result can be rerun by anyone, so it is the evidence that
-  counts.
+  The baseline is useful precisely because its failures are known. Cases like this one belong in the golden set, so
+  you can show that the agent fixes them without breaking the easy ones.
 ```
 
 ```question
-id: recap-pin
-prompt: Where should the minimum Node.js version for a project be written down?
-options:
-  - In each script that needs it
-  - Once, in a place tools read (engines in package.json, the dev container image), and checked in CI
-  - Only in the README
-answer: Once, in a place tools read (engines in package.json, the dev container image), and checked in CI
+id: recap-deterministic
+prompt: Which parts of an AI agent can be tested with ordinary, deterministic unit tests?
+answer: Everything around the model, such as input parsing, the agent loop, tool argument validation, stopping rules, scoring and reporting, using a fake model that returns scripted responses.
 explanation: >-
-  One source of truth that tools read stays correct. Copies drift, and a README sentence cannot fail a build.
+  Only the model's own output is unpredictable. Replacing it with a scripted fake leaves ordinary code that should
+  behave the same way every time, so it can be tested the usual way.
 ```
 
 ## Further reading
 
-- [Node.js releases](https://nodejs.org/en/about/previous-releases)
+- [Claude docs: define your success criteria](https://docs.claude.com/en/docs/test-and-evaluate/define-success)
 - [Vitest: getting started](https://vitest.dev/guide/)
-- Icode Workshop course authoring: `docs/course-authoring.md` in the [engine repository](https://github.com/IcodeNet/Icode-workshop)
+- Icode Workshop, the engine this course runs in: [IcodeNet/Icode-workshop](https://github.com/IcodeNet/Icode-workshop)
 
-**Next:** Module 1 starts the first topic.
+**Next:** Module 1 builds the agent loop around a scripted model.
