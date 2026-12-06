@@ -2,7 +2,9 @@
 // Every starter must fail, every solution must pass, and the learner journey must work end to end.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { rmSync } from "node:fs";
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -40,8 +42,6 @@ const only = process.env.ICODE_TRACK;
 if (only && only !== "typescript") {
   const { courseTracks, trackSteps, trackLabManifest } = await load("packages/core/tracks.mjs");
   const { registry } = await load("packages/web/runtime.mjs");
-  const { cp, mkdtemp, rm } = await import("node:fs/promises");
-  const { tmpdir } = await import("node:os");
   const track = courseTracks(root).find((t) => t.id === only);
   assert.ok(track, `course.json declares no track ${only}`);
   const listFiles = async (dir) =>
@@ -96,14 +96,42 @@ if (only && only !== "typescript") {
 }
 
 const hash = (text) => createHash("sha256").update(text).digest("hex");
-async function authoredHashes() {
+async function authoredHashes(base) {
   const result = {};
-  for (const name of await readdir(join(root, "exercises"), { recursive: true }))
+  for (const name of await readdir(join(base, "exercises"), { recursive: true }))
     if (!name.includes("node_modules") && !/(^|[\\/])(bin|obj)([\\/]|$)/.test(name) && /\.(ts|json|md|cs|csproj)$/.test(name))
-      result[name] = hash(await readFile(join(root, "exercises", name)));
+      result[name] = hash(await readFile(join(base, "exercises", name)));
   return result;
 }
-const before = await authoredHashes();
+async function stateHashes(dir) {
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true }).catch((error) => {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  });
+  const result = {};
+  for (const e of entries) {
+    const name = relative(dir, join(e.parentPath, e.name)).split("\\").join("/");
+    result[name] = e.isFile() ? hash(await readFile(join(e.parentPath, e.name))) : e.isDirectory() ? "dir" : "other";
+  }
+  return result;
+}
+const before = await authoredHashes(root);
+// The learner's state: playgrounds, backups, runs and progress. The whole run leaves it byte for byte as it is.
+const learnerState = join(root, ".workshop");
+const learnerStateBefore = await stateHashes(learnerState);
+// Starters, solutions and the learner journey run in a temporary copy of the course with its own .workshop, removed when
+// this process exits. The engine keeps a bounded number of backups per step, so journey backups in the learner's
+// .workshop would push out the learner's own; the copy keeps every engine write away from it.
+const scratch = await mkdtemp(join(tmpdir(), "icode-acceptance-"));
+process.on("exit", () => rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+// A signal ends the process without an exit event. On Ctrl+C or SIGTERM the running test is stopped first (the engine runs
+// it in its own process group, which a terminal signal does not reach), then the process exits so the copy is removed.
+// The listener stays in place, so a second Ctrl+C during removal is caught too.
+const stop = new AbortController();
+for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143]]) process.on(signal, () => (stop.abort(), process.exit(code)));
+for (const name of ["course.json", "package.json", "tsconfig.json", "icode", "exercises"])
+  await cp(join(root, name), join(scratch, name), { recursive: true, filter: (src) => !/[\\/]node_modules([\\/]|$)/.test(relative(root, src)) });
+await symlink(join(root, "node_modules"), join(scratch, "node_modules"), "junction");
 
 const courseFile = JSON.parse(await readFile(join(root, "course.json"), "utf8"));
 const results = [];
@@ -136,9 +164,9 @@ for (const step of steps) {
   // Every lesson uses the step template (check questions); a lesson may use an interview question instead.
   assert.match(readme, /^## (Interview question|Check questions)$/m, `${step.id} lesson needs check questions or an interview question`);
   for (const variant of ["problem", "solution"]) {
-    const workspace = await executionWorkspace(root, step.id, variant);
+    const workspace = await executionWorkspace(scratch, step.id, variant);
     try {
-      const result = await testLab(root, step.id, { workspaceRoot: workspace.path, timeoutMs: 60000 });
+      const result = await testLab(scratch, step.id, { workspaceRoot: workspace.path, timeoutMs: 60000, signal: stop.signal });
       const expected = variant === "solution" ? "passed" : "failed";
       const tests = result.output.replace(/\x1b\[[0-9;]*m/g, "").match(/^\s*Tests\s+[^\n(]*/m);
       results.push({ id: step.id, variant, status: result.status, exitCode: result.exitCode, tests: tests?.[0]?.trim() });
@@ -152,31 +180,36 @@ for (const step of steps) {
 }
 
 // Learner journey on the first step: starter fails, an edit passes, reset and restore behave, progress persists.
-const id = steps[0].id;
-const entry = (await labConfig(root, id)).entry;
-await selectWorkspace(root, id);
-await replaceWorkspace(root, id); // start from the authored starter even if an earlier run left learner work behind
-const starter = await readProjectFile(root, id, entry);
-assert.equal(starter, await readProjectFile(root, id, entry, "problem"), "playground must start as the authored starter");
-assert.equal((await testLab(root, id)).passed, false, "fresh playground must fail");
-const solution = await readProjectFile(root, id, entry, "solution");
-await writeProjectFile(root, id, entry, solution);
-assert.equal((await testLab(root, id)).passed, true, "learner edit must pass");
-const reset = await replaceWorkspace(root, id);
-assert.equal(await readProjectFile(root, id, entry), starter, "reset must restore the starter");
-assert.equal((await testLab(root, id)).passed, false, "reset playground must fail again");
-await replaceWorkspace(root, id, { backup: reset.backup.split(/[\\/]/).at(-1) });
-assert.equal((await testLab(root, id)).passed, true, "restoring the backup must bring back learner work");
-await updateProgress(root, id, true);
-assert.ok((await readProgress(root)).completed.includes(id), "progress must persist");
-await selectWorkspace(root, steps[1].id);
-await selectWorkspace(root, id);
-assert.equal(await readProjectFile(root, id, entry), solution, "playground must persist across lesson switches");
-await updateProgress(root, id, false);
-await replaceWorkspace(root, id); // leave the authored starter for anything that runs next (e.g. browser acceptance)
-assert.equal(await readProjectFile(root, id, entry), starter, "journey must leave the starter in place");
+await learnerJourney(scratch);
 
-assert.deepEqual(await authoredHashes(), before, "authored exercise sources must not change");
+async function learnerJourney(root) {
+  const id = steps[0].id;
+  const entry = (await labConfig(root, id)).entry;
+  await selectWorkspace(root, id);
+  await replaceWorkspace(root, id); // start from the authored starter
+  const starter = await readProjectFile(root, id, entry);
+  assert.equal(starter, await readProjectFile(root, id, entry, "problem"), "playground must start as the authored starter");
+  assert.equal((await testLab(root, id, { timeoutMs: 60000, signal: stop.signal })).passed, false, "fresh playground must fail");
+  const solution = await readProjectFile(root, id, entry, "solution");
+  await writeProjectFile(root, id, entry, solution);
+  assert.equal((await testLab(root, id, { timeoutMs: 60000, signal: stop.signal })).passed, true, "learner edit must pass");
+  const reset = await replaceWorkspace(root, id);
+  assert.equal(await readProjectFile(root, id, entry), starter, "reset must restore the starter");
+  assert.equal((await testLab(root, id, { timeoutMs: 60000, signal: stop.signal })).passed, false, "reset playground must fail again");
+  await replaceWorkspace(root, id, { backup: reset.backup.split(/[\\/]/).at(-1) });
+  assert.equal((await testLab(root, id, { timeoutMs: 60000, signal: stop.signal })).passed, true, "restoring the backup must bring back learner work");
+  await updateProgress(root, id, true);
+  assert.ok((await readProgress(root)).completed.includes(id), "progress must persist");
+  await selectWorkspace(root, steps[1].id);
+  await selectWorkspace(root, id);
+  assert.equal(await readProjectFile(root, id, entry), solution, "playground must persist across lesson switches");
+  await updateProgress(root, id, false);
+  await replaceWorkspace(root, id); // end on the authored starter
+  assert.equal(await readProjectFile(root, id, entry), starter, "journey must leave the starter in place");
+}
+
+for (const base of [root, scratch]) assert.deepEqual(await authoredHashes(base), before, "authored exercise sources must not change");
+assert.deepEqual(await stateHashes(learnerState), learnerStateBefore, "the learner's .workshop (playgrounds, backups, progress) must not change");
 
 const evidence = {
   engine: pin.commit,
@@ -185,6 +218,7 @@ const evidence = {
   results,
   learnerJourney: ["fresh fails", "edit passes", "reset restores starter", "backup restore", "progress persists", "playground persists"],
   authoredSourcesUnchanged: true,
+  learnerStateUnchanged: true,
 };
 await mkdir(join(root, "acceptance-results"), { recursive: true });
 await writeFile(join(root, "acceptance-results/icode.json"), JSON.stringify(evidence, null, 2) + "\n");
