@@ -29,13 +29,16 @@ export function settings(env = process.env) {
   try {
     url = new URL(baseUrl);
   } catch {
-    return { error: `OLLAMA_BASE_URL is not a URL: ${baseUrl}` };
+    return { error: "OLLAMA_BASE_URL is not a URL" };
   }
-  if (url.protocol !== "http:" && url.protocol !== "https:") return { error: `OLLAMA_BASE_URL must start with http:// or https://: ${baseUrl}` };
+  if (url.username || url.password) return { error: "OLLAMA_BASE_URL must not contain a user name or password" };
+  if (url.protocol !== "http:" && url.protocol !== "https:") return { error: `OLLAMA_BASE_URL must start with http:// or https://: ${url.origin}` };
   // Model names look like "qwen2.5:1.5b" or "library/llama3.2:1b"; anything else is refused before it reaches a command.
   if (!/^[A-Za-z0-9][A-Za-z0-9._\-/]*(:[A-Za-z0-9._\-]+)?$/.test(model)) return { error: `OLLAMA_MODEL is not a model name: ${model}` };
   const apiRoot = baseUrl.replace(/\/v1$/, "");
   const local = ["localhost", "127.0.0.1", "[::1]", "::1"].includes(url.hostname);
+  // The course's adapters accept plain http only for this machine, so a remote server needs https here too.
+  if (url.protocol === "http:" && !local) return { error: "OLLAMA_BASE_URL must use https for a remote host (http only for localhost)" };
   return { baseUrl, apiRoot, model, local };
 }
 
@@ -100,13 +103,21 @@ export async function listModels(apiRoot, fetchImpl = fetch, timeoutMs = 3000) {
   }
 }
 
-/** Starts `ollama serve` detached, with its output in a log file. Returns the log path. */
-export function startServer(launch = spawn) {
+/**
+ * Starts `ollama serve` detached, listening on `apiRoot`'s host only (never an inherited OLLAMA_HOST such as
+ * 0.0.0.0), with its output in a log file. Returns the log path and the child.
+ */
+export function startServer(apiRoot, launch = spawn) {
   const log = join(tmpdir(), "ollama-serve.log");
   const out = openSync(log, "a");
-  const child = launch("ollama", ["serve"], { detached: true, stdio: ["ignore", out, out] });
+  const child = launch("ollama", ["serve"], {
+    detached: true,
+    stdio: ["ignore", out, out],
+    env: { ...process.env, OLLAMA_HOST: new URL(apiRoot).host },
+  });
+  child.on?.("error", () => {});
   child.unref?.();
-  return log;
+  return { log, child };
 }
 
 /** `ollama pull <model>` against the server at `apiRoot` (OLLAMA_HOST), with its progress shown. Resolves to the exit code. */
@@ -161,8 +172,9 @@ export async function main({
     }
     log(`Ollama is installed (${version}) but its server is not running. Starting \`ollama serve\` in the background…`);
     let logPath;
+    let child;
     try {
-      logPath = startServer(launch);
+      ({ log: logPath, child } = startServer(s.apiRoot, launch));
     } catch (e) {
       error(`Could not start \`ollama serve\` (${e.message}). Start it yourself in another terminal with \`ollama serve\`, then run this again.`);
       return EXIT.failed;
@@ -172,6 +184,10 @@ export async function main({
       models = await listModels(s.apiRoot, fetchImpl);
     }
     if (models === null) {
+      // Stop the server this run started, so "start it yourself" does not hit "address in use".
+      try {
+        if (child?.pid) process.kill(child.pid);
+      } catch {}
       error(`\`ollama serve\` did not answer at ${s.apiRoot}. Its output is in ${logPath}. Start it yourself in another terminal with \`ollama serve\`, then run this again.`);
       return EXIT.failed;
     }

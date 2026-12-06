@@ -1,7 +1,7 @@
 // `npm run local-model`, run offline in `npm run test:tools`: every command and HTTP call is a fake, so no test
 // reaches the network or needs Ollama.
 import { EventEmitter } from "node:events";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { DEFAULT_BASE_URL, DEFAULT_MODEL, EXIT, hasModel, installHelp, main, settings } from "./local-model.mjs";
 
 /** A fetch that answers /api/tags from a queue of model lists; null in the queue means "no server". */
@@ -17,13 +17,14 @@ function fakeFetch(answers) {
 }
 
 /** A spawn that records each command and exits with `code`. */
-function fakeLaunch(code = 0) {
+function fakeLaunch(code = 0, pid) {
   const calls = [];
   const options = [];
   const impl = (cmd, args, opts) => {
     calls.push([cmd, ...args]);
     options.push(opts);
     const child = new EventEmitter();
+    child.pid = pid;
     child.unref = () => {};
     setImmediate(() => child.emit("close", code));
     return child;
@@ -34,11 +35,11 @@ function fakeLaunch(code = 0) {
 const installed = () => ({ status: 0, stdout: "ollama version is 0.0.0-test\n" });
 const missing = () => ({ status: null, error: Object.assign(new Error("spawnSync ollama ENOENT"), { code: "ENOENT" }) });
 
-function harness({ env = {}, platform = "linux", tags, run = installed, pullCode = 0 } = {}) {
+function harness({ env = {}, platform = "linux", tags, run = installed, pullCode = 0, pid } = {}) {
   const out = [];
   const err = [];
   const fetch = fakeFetch(tags);
-  const launch = fakeLaunch(pullCode);
+  const launch = fakeLaunch(pullCode, pid);
   const go = () =>
     main({ env, platform, log: (l) => out.push(l), error: (l) => err.push(l), run, launch: launch.impl, fetchImpl: fetch.impl, wait: async () => {}, startAttempts: 3 });
   return { go, out, err, fetch, launch };
@@ -50,10 +51,21 @@ describe("settings", () => {
   });
 
   test("reads OLLAMA_BASE_URL and OLLAMA_MODEL, and refuses values that are not a URL or a model name", () => {
-    expect(settings({ OLLAMA_BASE_URL: "http://gpu-box.example:11434/v1/", OLLAMA_MODEL: "llama3.2:1b" })).toMatchObject({ apiRoot: "http://gpu-box.example:11434", model: "llama3.2:1b", local: false });
+    expect(settings({ OLLAMA_BASE_URL: "https://gpu-box.example:11434/v1/", OLLAMA_MODEL: "llama3.2:1b" })).toMatchObject({ apiRoot: "https://gpu-box.example:11434", model: "llama3.2:1b", local: false });
     expect(settings({ OLLAMA_BASE_URL: "not a url" }).error).toMatch(/not a URL/);
     expect(settings({ OLLAMA_BASE_URL: "file:///etc" }).error).toMatch(/http/);
     expect(settings({ OLLAMA_MODEL: "x; rm -rf ~" }).error).toMatch(/not a model name/);
+  });
+
+  test("a remote host needs https, as the course's adapters do; plain http is for this machine only", () => {
+    expect(settings({ OLLAMA_BASE_URL: "http://gpu-box.example:11434/v1" }).error).toMatch(/https for a remote host/);
+    expect(settings({ OLLAMA_BASE_URL: "http://127.0.0.1:11434/v1" }).error).toBeUndefined();
+  });
+
+  test("a URL with a user name or password is refused, and the password is never printed", () => {
+    const r = settings({ OLLAMA_BASE_URL: "https://u:s3cret@gpu-box.example/v1" });
+    expect(r.error).toMatch(/user name or password/);
+    expect(r.error).not.toContain("s3cret");
   });
 
   test("a model without a tag matches its :latest name", () => {
@@ -83,14 +95,34 @@ describe("main", () => {
     const h = harness({ tags: [null, null, []] });
     expect(await h.go()).toBe(EXIT.ready);
     expect(h.launch.calls).toEqual([["ollama", "serve"], ["ollama", "pull", DEFAULT_MODEL]]);
+    expect(h.launch.options[0].env.OLLAMA_HOST).toBe("localhost:11434");
     expect(h.out.join("\n")).toContain(`export OLLAMA_BASE_URL=${DEFAULT_BASE_URL}`);
     expect(h.out.join("\n")).toContain(`export OLLAMA_MODEL=${DEFAULT_MODEL}`);
     expect(h.fetch.calls.every((u) => u === "http://localhost:11434/api/tags")).toBe(true);
   });
 
-  test("a server that never answers after starting: exits 1 and says how to start it by hand", async () => {
-    const h = harness({ tags: [null] });
-    expect(await h.go()).toBe(EXIT.failed);
+  test("`ollama serve` listens on this machine only, even when the shell sets OLLAMA_HOST to every interface", async () => {
+    const before = process.env.OLLAMA_HOST;
+    process.env.OLLAMA_HOST = "0.0.0.0:9999";
+    try {
+      const h = harness({ tags: [null, []] });
+      expect(await h.go()).toBe(EXIT.ready);
+      expect(h.launch.options[0].env.OLLAMA_HOST).toBe("localhost:11434");
+    } finally {
+      if (before === undefined) delete process.env.OLLAMA_HOST;
+      else process.env.OLLAMA_HOST = before;
+    }
+  });
+
+  test("a server that never answers after starting: stops it, exits 1 and says how to start it by hand", async () => {
+    const kill = vi.spyOn(process, "kill").mockImplementation(() => true);
+    const h = harness({ tags: [null], pid: 424242 });
+    try {
+      expect(await h.go()).toBe(EXIT.failed);
+      expect(kill).toHaveBeenCalledWith(424242);
+    } finally {
+      kill.mockRestore();
+    }
     expect(h.err.join("\n")).toMatch(/ollama serve/);
     expect(h.launch.calls).toEqual([["ollama", "serve"]]);
   });
@@ -111,10 +143,10 @@ describe("main", () => {
   });
 
   test("a remote OLLAMA_BASE_URL that does not answer: no local server is started, exits 1", async () => {
-    const h = harness({ env: { OLLAMA_BASE_URL: "http://gpu-box.example:11434/v1" }, tags: [null] });
+    const h = harness({ env: { OLLAMA_BASE_URL: "https://gpu-box.example:11434/v1" }, tags: [null] });
     expect(await h.go()).toBe(EXIT.failed);
     expect(h.launch.calls).toEqual([]);
-    expect(h.err.join("\n")).toContain("http://gpu-box.example:11434");
+    expect(h.err.join("\n")).toContain("https://gpu-box.example:11434");
   });
 
   test("a bad setting exits 1 before any check", async () => {
