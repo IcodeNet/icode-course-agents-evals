@@ -35,7 +35,7 @@ kappa = (po − pe) / (1 − pe)
 
 For the table above: both rate 70% pass, so *pe* = 0.7 × 0.7 + 0.3 × 0.3 = 0.58, and kappa = (0.80 − 0.58) / 0.42 ≈ 0.52. The pass-everything judge gets kappa 0: no better than chance. Kappa is 1 for perfect agreement and negative when raters disagree more than chance would predict.
 
-**Set the bar before you look.** Teams pick a minimum kappa (and a minimum number of labelled items) in advance, so the bar is not moved to fit the result. Published rules of thumb describe values around 0.6 to 0.8 as substantial agreement, but they are conventions, not laws. Choose a bar for your risk. The [eval-dashboards](https://github.com/IcodeNet/eval-dashboards) project shows calibration kappa and agreement next to raw agreement and the number of paired labels, and can gate on a minimum kappa.
+**Set the bar before you look.** Teams pick a minimum kappa (and a minimum number of labelled items) in advance, so the bar is not moved to fit the result. A widely cited scale from Landis and Koch (1977, "The measurement of observer agreement for categorical data", *Biometrics* 33(1)) calls 0.61 to 0.80 substantial agreement and 0.81 to 1.00 almost perfect, but such bands are conventions, not laws. Choose a bar for your risk. The [eval-dashboards](https://github.com/IcodeNet/eval-dashboards) project shows calibration kappa and category agreement next to raw agreement and paired counts, and its optional `minJudgeKappa` bar turns kappa into a gate.
 
 **Disagreements are the useful part.** The list of items where the judge and the person differ is where you learn. Often the rubric is ambiguous, and the person and the judge are both right by different readings. Fix the anchors, relabel, and measure again.
 
@@ -91,7 +91,7 @@ Implement in `index.ts`:
 
 - `percentAgreement(a, b)`: the share of matching labels; refuses lists of different lengths or no labels.
 - `confusionMatrix(human, judge, labels)`: counts as `matrix[human][judge]`.
-- `cohensKappa(a, b)`: kappa as defined above, and 1 when both raters always give the same single label.
+- `cohensKappa(a, b)`: kappa as defined above, and, when *pe* is 1 (both raters always give the same single label), 1 by convention, because kappa is undefined there (0/0).
 - `calibrationReport(items, minKappa)`: `{ n, agreement, kappa, disagreements, calibrated }`.
 
 ## Recap and next

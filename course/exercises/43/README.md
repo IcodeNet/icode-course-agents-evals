@@ -51,16 +51,17 @@ explanation: >-
 ```question
 id: recap-judge-limits
 prompt: When should you use a deterministic check instead of a judge?
-answer: Whenever the requirement can be stated as a rule, such as a required phrase, a forbidden promise, a format or a tool call, because a check is free, instant and never biased. Use a judge only for qualities that need judgement.
+answer: Whenever the requirement can be stated as a rule, such as a required phrase, a forbidden promise, a format or a tool call, because a check is free, instant and has no judge bias. Use a judge only for qualities that need judgement.
 explanation: >-
   Judges cost money and need calibration. Checks are the default; judges fill the gaps.
 ```
 
 ## Further reading
 
+- Zheng et al. (2023), [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://arxiv.org/abs/2306.05685): position, verbosity and self-enhancement bias in model judges
 - [Langfuse docs: LLM-as-a-judge](https://langfuse.com/docs/evaluation/evaluation-methods/llm-as-a-judge)
 - [Claude docs: create strong empirical evaluations](https://docs.claude.com/en/docs/test-and-evaluate/develop-tests), including model-based grading
-- [eval-dashboards](https://github.com/IcodeNet/eval-dashboards): reports calibration kappa, category agreement and paired counts, and can gate on a minimum kappa
+- [eval-dashboards](https://github.com/IcodeNet/eval-dashboards): reports calibration kappa, category agreement and paired counts, and gates on kappa when the optional `minJudgeKappa` bar is set
 - [Langfuse 101](https://github.com/IcodeNet/langfuse-101): its lessons on rubrics, scores and evaluation
 
 **Next:** Module 5 records what the agent did as traces and turns them into a report.

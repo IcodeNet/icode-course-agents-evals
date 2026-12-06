@@ -17,9 +17,9 @@ Why it matters: an MCP server is shared infrastructure. Several agents depend on
 
 ## Theory
 
-**The request and the result.** The client sends `tools/call` with `params: { name, arguments }`. The [tools section of the MCP specification](https://modelcontextprotocol.io/specification/2025-06-18/server/tools) defines the result as a list of **content** items, here text (`{ type: "text", text }`), with an optional `isError` flag. A tool that returns data sends it as JSON text, which the model can read.
+**The request and the result.** The client sends `tools/call` with `params: { name, arguments }`. The [tools section of the MCP specification](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) defines the result as a list of **content** items, here text (`{ type: "text", text }`), with an optional `isError` flag. A tool that returns data sends it as JSON text, which the model can read.
 
-**Two kinds of error, on purpose.** The specification separates them, and the separation decides who sees the problem:
+**Two kinds of error, on purpose.** The [tools page of the 2025-11-25 specification](https://modelcontextprotocol.io/specification/2025-11-25/server/tools) separates them: unknown tools and malformed requests are protocol errors, while input validation errors and failures inside the tool are tool execution errors, reported in the result with `isError: true`. The separation decides who sees the problem:
 
 | Kind | Examples | Sent as | Who acts on it |
 |---|---|---|---|

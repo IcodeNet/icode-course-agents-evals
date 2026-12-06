@@ -60,7 +60,7 @@ explanation: >-
 
 - [Model Context Protocol](https://modelcontextprotocol.io/): introduction and guides
 - [MCP architecture overview](https://modelcontextprotocol.io/docs/learn/architecture)
-- [MCP specification, version 2025-06-18](https://modelcontextprotocol.io/specification/2025-06-18)
+- [MCP specification, version 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25)
 - [JSON-RPC 2.0 specification](https://www.jsonrpc.org/specification)
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 

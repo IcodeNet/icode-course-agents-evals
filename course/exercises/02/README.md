@@ -36,6 +36,19 @@ explanation: >-
   behave the same way every time, so it can be tested the usual way.
 ```
 
+```question
+id: recap-compare-against
+prompt: What should the agent's score be compared against, and why?
+options:
+  - Nothing; a high score on its own proves the agent is good
+  - The keyword baseline on the same tickets, because the agent has to beat a cheap, simple rule to justify its cost and latency
+  - A score from a different set of tickets
+answer: The keyword baseline on the same tickets, because the agent has to beat a cheap, simple rule to justify its cost and latency
+explanation: >-
+  A score means something only next to a reference measured the same way. Comparing on the same tickets keeps the
+  comparison fair, and the baseline sets the bar a model has to clear.
+```
+
 ## Further reading
 
 - [Claude docs: define your success criteria](https://docs.claude.com/en/docs/test-and-evaluate/define-success)

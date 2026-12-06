@@ -7,7 +7,7 @@ Everything the course has measured ends up in front of a person deciding whether
 ```markdown
 # Eval report: prompt-v7 vs main
 **Gate: FAIL**
-- 1 regressions (allowed 0): b2
+- 1 regression (allowed 0): b2
 
 ## Summary          ← quality, cost and latency side by side
 ## By tag           ← where it is weak
@@ -24,7 +24,7 @@ Why it matters: numbers nobody reads change nothing. A report that leads with th
 
 **Say what the numbers cannot.** If any generation could not be priced, the total is too low, and the report says so in a note. An honest report states its own gaps; a report that hides them is trusted until the day it is wrong.
 
-**Format for the reader.** Small costs need more decimals ($0.0039 per trace), large ones fewer ($12.50); short durations read better in milliseconds, long ones in seconds. Percentages with one decimal are precise enough for any eval set you will run.
+**Format for the reader.** Small costs need more decimals ($0.0039 per trace, from the invented prices in step 5.2), large ones fewer ($12.50); short durations read better in milliseconds, long ones in seconds. Percentages with one decimal are precise enough for any eval set you will run.
 
 **Escape data in tables.** Failure reasons come from checks and judges and can contain `|` or line breaks, which would break a Markdown table and mangle the report. Escaping each cell keeps the layout intact, the same discipline as escaping the answer in the judge prompt.
 
@@ -71,7 +71,7 @@ Implement in `index.ts`:
 - `escapeCell(text)`, `formatDuration(ms)` and `formatUsd(amount)`, the formatting helpers.
 - `renderReport(input)` returns the whole report. The first `renderReport` test shows the exact layout, line by line.
 
-The input uses the same numbers as steps 3.3 and 5.2, so the report reads like a real run.
+The input is based on the numbers from steps 3.3 and 5.2, so the report reads like a real run.
 
 ## Recap and next
 

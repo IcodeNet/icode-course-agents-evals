@@ -75,7 +75,7 @@ From `course/`:
 - **verify:** the repository scripts' unit tests (`node --test scripts/*.test.mjs`) and a JSON check of `course.json` and every `lab.json`;
 - **course:** setup, doctor, typecheck, the runner scripts' unit tests, validate, engine acceptance and browser acceptance, with the evidence uploaded as the `course-acceptance` artefact.
 
-`.github/workflows/links.yml` checks external links: on pull requests, the links in changed Markdown files (blocking); nightly, every link, with a PR for moved pages and an issue for dead ones. Microsoft Learn links are checked through the public Learn MCP server. Nothing merges automatically.
+`.github/workflows/links.yml` checks external links: on pull requests, the links in changed Markdown files (blocking); nightly, every link, with a PR for moved pages and an issue for dead ones. Nothing merges automatically.
 
 ## Reporting a problem
 

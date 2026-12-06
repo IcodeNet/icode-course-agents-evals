@@ -20,7 +20,7 @@ Why it matters: every tool call costs time and money, and some tools have side e
 
 **Errors stay inside the conversation.** A tool that throws, or a tool name the model invented, becomes a tool message like `{"error":"no such customer"}`. The model reads it and can correct itself, for example by retrying with the full customer name. This is the same idea as `callTool` in step 1.2, inside the loop.
 
-**Repeats need a stable key.** `{ query: "invoice" }` and `{ query: "invoice" }` are the same call even if a model writes keys in a different order. `callKey` sorts object keys at every level before turning the arguments into text, so equal calls get equal keys. Arrays keep their order, because `[1, 2]` and `[2, 1]` can mean different things.
+**Repeats need a stable key.** `{ query: "invoice", limit: 5 }` and `{ limit: 5, query: "invoice" }` are the same call, written with keys in a different order. `callKey` sorts object keys at every level before turning the arguments into text, so equal calls get equal keys. Arrays keep their order, because `[1, 2]` and `[2, 1]` can mean different things.
 
 **Check the budget before you spend it.** The tool-call limit is checked *before* a call runs, so `maxToolCalls: 2` means at most two calls ever run. The repeat limit works the same way: with `maxRepeats: 2`, a third identical call stops the run before it executes.
 

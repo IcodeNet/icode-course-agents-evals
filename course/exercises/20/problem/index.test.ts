@@ -38,11 +38,11 @@ describe("handleRequest", () => {
   const ask = (method: string, params: Record<string, unknown> = {}) => handleRequest(harbourServer, { id: 9, method, params });
 
   test("initialize agrees a protocol version and says what the server offers", () => {
-    expect(ask("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } })).toEqual({
+    expect(ask("initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "0" } })).toEqual({
       jsonrpc: "2.0",
       id: 9,
       result: {
-        protocolVersion: "2025-06-18",
+        protocolVersion: "2025-11-25",
         capabilities: { tools: {}, resources: {} },
         serverInfo: { name: "harbour-support", version: "1.0.0" },
       },
@@ -50,7 +50,7 @@ describe("handleRequest", () => {
   });
 
   test("initialize offers the newest supported version when the client asks for one it does not know", () => {
-    expect(ask("initialize", { protocolVersion: "1999-01-01" })).toMatchObject({ result: { protocolVersion: "2025-06-18" } });
+    expect(ask("initialize", { protocolVersion: "1999-01-01" })).toMatchObject({ result: { protocolVersion: "2025-11-25" } });
   });
 
   test("ping returns an empty result", () => {

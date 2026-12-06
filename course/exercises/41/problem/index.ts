@@ -31,7 +31,7 @@ export function confusionMatrix(human: readonly string[], judge: readonly string
 /**
  * Cohen's kappa: (po - pe) / (1 - pe), where po is the observed agreement and pe the agreement expected by chance,
  * the sum over labels of (share of a using it) x (share of b using it). When pe is 1 (both raters always give the
- * same single label), kappa is 1.
+ * same single label), kappa is undefined (0/0); this step returns 1 by convention.
  */
 export function cohensKappa(a: readonly string[], b: readonly string[]): number {
   // TODO: follow the doc comment above. Collect the labels used by either rater.

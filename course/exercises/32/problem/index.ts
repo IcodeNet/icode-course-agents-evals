@@ -63,7 +63,7 @@ export const fixed = (n: number) => n.toFixed(2);
 /**
  * Applies the policy. Reasons, in this order:
  * - "pass rate 0.80 is below 0.90"
- * - "3 regressions (allowed 0): a, b, c"
+ * - "3 regressions (allowed 0): a, b, c"   ("1 regression (allowed 0): a" for one)
  * - 'tag "billing" pass rate 0.50 is below 1.00'   (a tag with no cases counts as 0.00)
  * The decision is "pass" when there are no reasons.
  */

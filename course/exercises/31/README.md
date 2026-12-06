@@ -30,6 +30,8 @@ Why it matters: most costly agent failures are action failures, such as the wron
 
 Each is defined as 1 when its denominator is zero, so a case that expects no calls and gets none scores perfectly. Precision and recall show *how* a run differs; the case's `pass` is the decision.
 
+**Matching is greedy.** Each expected call takes the first actual call that fits. With overlapping argument subsets, a greedy match can report a call as missing when a different pairing would have matched everything, so list a case's most specific expected call first.
+
 **Each call counts once.** If a case expects two searches and the agent made one, one expected search stays missing. Matching each actual call to at most one expected call keeps the counts honest.
 
 **Extra calls are a policy decision.** An extra `search_kb` is harmless and costs a little; an extra `route_ticket` routes the ticket twice. `allowExtra` lets a case say which kind it is. Cases for tools with side effects should not allow extras.

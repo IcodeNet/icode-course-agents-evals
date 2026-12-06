@@ -40,7 +40,7 @@ describe("gate", () => {
   test("fails with one reason per broken rule, in order", () => {
     expect(gate(summarise(candidate), compareRuns(baseline, candidate), { ...policy, minPassRate: 0.9 })).toEqual({
       decision: "fail",
-      reasons: ["pass rate 0.80 is below 0.90", "1 regressions (allowed 0): b2", 'tag "billing" pass rate 0.50 is below 1.00'],
+      reasons: ["pass rate 0.80 is below 0.90", "1 regression (allowed 0): b2", 'tag "billing" pass rate 0.50 is below 1.00'],
     });
   });
 
@@ -49,7 +49,7 @@ describe("gate", () => {
     const after = [r("x", false, "t"), r("y", true, "t"), r("z", true, "t")];
     const decision = gate(summarise(after), compareRuns(before, after), { minPassRate: 0.5, maxRegressions: 0 });
     expect(summarise(after).passRate).toBeGreaterThan(summarise(before).passRate);
-    expect(decision).toEqual({ decision: "fail", reasons: ["1 regressions (allowed 0): x"] });
+    expect(decision).toEqual({ decision: "fail", reasons: ["1 regression (allowed 0): x"] });
   });
 
   test("a tag the run has no cases for counts as 0", () => {

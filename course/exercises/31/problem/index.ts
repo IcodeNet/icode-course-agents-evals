@@ -46,6 +46,7 @@ export function callMatches(expected: ExpectedCall, actual: ToolCall): boolean {
 }
 
 /**
+ * Greedy: list the most specific expected call first when argument subsets overlap.
  * Matches each expected call, in order, to the first unused actual call that matches it. With "in_order", the search
  * for each expected call starts after the previous match. Precision is matched / actual calls and recall is
  * matched / expected calls (each is 1 when its denominator is 0). Missing and unexpected list tool names.

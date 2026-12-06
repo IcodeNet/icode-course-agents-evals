@@ -2,7 +2,7 @@
 
 ## Concept
 
-A judge can agree with people on average and still be biased in ways that matter. Two biases are well documented for model judges and easy to test for:
+A judge can agree with people on average and still be biased in ways that matter. Two biases are described in research on model judges, including Zheng et al. (2023), ["Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena"](https://arxiv.org/abs/2306.05685), and both are easy to test for:
 
 - **Position bias.** Asked "which of these two answers is better?", a judge may favour whichever answer it reads first (or second), whatever the content.
 - **Verbosity bias.** A judge may give higher scores to longer answers, even when the extra words add nothing, or make the answer worse for a customer in a hurry.

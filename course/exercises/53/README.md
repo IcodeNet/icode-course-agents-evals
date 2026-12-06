@@ -72,6 +72,6 @@ explanation: >-
 - [Langfuse: token and cost tracking](https://langfuse.com/docs/observability/features/token-and-cost-tracking)
 - [Langfuse 101](https://github.com/IcodeNet/langfuse-101): a hands-on series on tracing, prompts, scores, evaluations and dashboards with Langfuse
 - [eval-dashboards](https://github.com/IcodeNet/eval-dashboards): evaluation artefacts and reports with gate decisions
-- [Langfuse reporter](https://github.com/IcodeNet/langfuse-reporter): turns user ratings in Langfuse into reports, masks personal data, and can fail a build when complaints climb
+- [Langfuse reporter](https://github.com/IcodeNet/langfuse-reporter): joins user ratings in Langfuse to the questions and answers they were given on, hides personal data, writes Excel, CSV or JSON reports, and can fail a build when a complaint rate climbs
 
 **Next:** you have finished the course. Take the triage agent and its eval suite to a real model, or bring the same structure to an agent of your own.

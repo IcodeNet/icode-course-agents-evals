@@ -40,9 +40,9 @@ id: recap-gate-purpose
 prompt: What is the main job of a regression gate?
 options:
   - To make the pass rate as high as possible
-  - To stop a change that breaks cases which used to work, or drops a critical slice below its bar, from merging without a decision
+  - To stop a change that breaks cases that pass in the baseline, or drops a critical slice below its bar, from merging without a decision
   - To replace code review
-answer: To stop a change that breaks cases which used to work, or drops a critical slice below its bar, from merging without a decision
+answer: To stop a change that breaks cases that pass in the baseline, or drops a critical slice below its bar, from merging without a decision
 explanation: >-
   The gate turns the team's quality policy into an automatic check. A person can still override it, but not by
   accident.

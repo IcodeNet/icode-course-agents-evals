@@ -21,7 +21,7 @@ Why it matters: the model decides *what* to do, but the loop decides *what actua
 
 ## Theory
 
-**Messages are the agent's whole memory.** Model APIs are stateless: each call sends the full conversation so far. The loop keeps an array of messages and appends to it: the user's message, each assistant reply, and one **tool message** per tool result. A tool message carries the `toolCallId` of the call it answers, so the model can match results to requests when it asked for several at once.
+**Messages are the agent's whole memory.** Most chat model APIs are stateless (some offer server-side conversation state as an option): each call sends the full conversation so far. The loop keeps an array of messages and appends to it: the user's message, each assistant reply, and one **tool message** per tool result. A tool message carries the `toolCallId` of the call it answers, so the model can match results to requests when it asked for several at once.
 
 **A tool call is a request, not an action.** When the model "calls" `lookup_account`, it returns structured data (a name and arguments) and the loop chooses whether and how to run it. The [tool use guide in the Claude docs](https://docs.claude.com/en/docs/agents-and-tools/tool-use/overview) describes the same cycle for a real API: the model returns tool-use blocks, your code runs them and sends back tool results.
 
@@ -64,7 +64,7 @@ options:
   - Nothing; the model remembers the first call
 answer: The whole conversation so far, including the user message, the assistant's tool calls and the tool results
 explanation: >-
-  Model APIs keep no state between calls. The message array is the agent's memory, which is also why long runs get
+  Most chat model APIs keep no state between calls. The message array is the agent's memory, which is also why long runs get
   slower and more expensive with each turn.
 ```
 

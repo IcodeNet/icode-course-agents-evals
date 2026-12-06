@@ -54,7 +54,7 @@ export const ERRORS = {
 } as const;
 
 /** Protocol versions this server speaks, newest first. */
-export const SUPPORTED_VERSIONS = ["2025-06-18"];
+export const SUPPORTED_VERSIONS = ["2025-11-25"];
 
 export const harbourServer: ServerDefinition = {
   name: "harbour-support",

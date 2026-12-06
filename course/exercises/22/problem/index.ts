@@ -29,7 +29,7 @@ export interface Client {
 
 export type ToolHandler = (args: Record<string, unknown>) => Promise<string>;
 
-export const PROTOCOL_VERSION = "2025-06-18";
+export const PROTOCOL_VERSION = "2025-11-25";
 export const CLIENT_INFO = { name: "harbour-triage", version: "1.0.0" };
 
 /** An MCP client over any `send` function. Request ids count up from 1. */

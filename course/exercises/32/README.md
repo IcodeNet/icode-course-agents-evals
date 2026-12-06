@@ -9,7 +9,7 @@ candidate run ──► summarise ──► pass rate 0.80, billing 0.50, urgent
       │
 baseline run ──► compareRuns ──► regressions [b2], fixes [a2], added [d1], removed [o1]
                                    │
-                          gate(policy) ──► fail: "1 regressions (allowed 0): b2" ──► CI job exits 1
+                          gate(policy) ──► fail: "1 regression (allowed 0): b2" ──► CI job exits 1
 ```
 
 Why it matters: an agent change rarely makes everything better or everything worse. It fixes some cases and breaks others. A gate makes the trade-off explicit, so "the pass rate went up" cannot hide "and it broke the urgent-access case".
@@ -31,7 +31,7 @@ Why it matters: an agent change rarely makes everything better or everything wor
 
 **Write the policy down.** A gate policy such as `{ minPassRate: 0.75, maxRegressions: 0, minPassRateByTag: { urgent: 1 } }` is a decision the team makes once and reviews like code. Each broken rule gives a reason a person can read in the CI log.
 
-**Small sets are noisy.** With 20 cases, one case is five percentage points. A real model also varies between runs, so a case can flip without any change. Teams respond by growing the set, running flaky cases several times, and judging small changes by regressions rather than by tiny pass-rate moves. The [eval-dashboards](https://github.com/IcodeNet/eval-dashboards) project reports a gate decision alongside run analytics, and can report a comparison as inconclusive when the evidence is not strong enough.
+**Small sets are noisy.** With 20 cases, one case is five percentage points. A real model also varies between runs, so a case can flip without any change. Teams respond by growing the set, running flaky cases several times, and judging small changes by regressions rather than by tiny pass-rate moves. The [eval-dashboards](https://github.com/IcodeNet/eval-dashboards) project reports a quality-gate decision alongside run analytics, and its opt-in paired comparison reports `inconclusive` when the evidence does not establish its criterion.
 
 **In CI the gate is an exit code.** A small script runs the eval, writes the report and exits with `1` when the decision is `fail`. The CI system marks the job red and the pull request cannot merge. For example, in GitHub Actions:
 
@@ -53,7 +53,7 @@ options:
   - It cannot decide without more cases
 answer: Fail, because there is a regression, whatever the pass rate does
 explanation: >-
-  The gate checks each rule on its own. A regression is a broken promise to a case that used to work, and the policy
+  The gate checks each rule on its own. A regression is a broken promise to a case that passed in the baseline, and the policy
   says none are allowed. The team can fix it, or change the policy on purpose.
 ```
 
