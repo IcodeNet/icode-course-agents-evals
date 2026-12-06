@@ -35,6 +35,10 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 | 4 | A rubric-based judge, calibration, bias checks | Trust a judge only after checking it against people |
 | 5 | Traces, cost and latency, a report | Quality, cost and latency are judged together |
 
+## Try it with real models
+
+This part is optional, costs nothing unless you choose a paid provider, and is not graded. Once the course is done, `npm run compare` in `course/` runs your triage agent, golden checks, tool-call scoring and judge against real models: a free local model through Ollama by default, and OpenAI or Anthropic only when you name them and confirm a cost estimate. It writes a side-by-side report of pass rate per repeat, tool-call accuracy, format errors, cost and latency. The guide `docs/real-models.md` in the course repository covers set-up, keys, options and how to read the report.
+
 ## Check questions
 
 ```question

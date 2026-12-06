@@ -33,7 +33,7 @@ export function settings(env = process.env) {
     return { error: "OLLAMA_BASE_URL is not a URL" };
   }
   if (url.username || url.password) return { error: "OLLAMA_BASE_URL must not contain a user name or password" };
-  if (url.protocol !== "http:" && url.protocol !== "https:") return { error: `OLLAMA_BASE_URL must start with http:// or https://: ${url.origin}` };
+  if (url.protocol !== "http:" && url.protocol !== "https:") return { error: `OLLAMA_BASE_URL must start with http:// or https://, not ${url.protocol}` };
   // Model names look like "qwen2.5:1.5b" or "library/llama3.2:1b"; anything else is refused before it reaches a command.
   if (!/^[A-Za-z0-9][A-Za-z0-9._\-/]*(:[A-Za-z0-9._\-]+)?$/.test(model)) return { error: `OLLAMA_MODEL is not a model name: ${model}` };
   const apiRoot = baseUrl.replace(/\/v1$/, "");
@@ -209,7 +209,7 @@ export async function main({
     }
   }
 
-  log(["", "Ready. Point the course's adapters at the model with:", "", ...envLines(s).map((l) => "  " + l), "", "Set them in the shell that runs the course's real-model commands."].join("\n"));
+  log(["", "Ready. Point the course's adapters at the model with:", "", ...envLines(s).map((l) => "  " + l), "", "Set them in the shell where you run `npm run compare` or use the course's adapters."].join("\n"));
   return EXIT.ready;
 }
 
