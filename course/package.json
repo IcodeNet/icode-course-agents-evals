@@ -12,6 +12,7 @@
     "start": "node icode/run.mjs start",
     "track": "node icode/run.mjs track",
     "validate": "node icode/run.mjs validate",
+    "certificate": "node icode/run.mjs certificate",
     "learn:write": "node icode/learn.mjs write",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node icode/acceptance.mjs",
