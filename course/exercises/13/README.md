@@ -63,7 +63,7 @@ explanation: >-
 
 ## Further reading
 
-- [Claude docs: tool use overview](https://docs.claude.com/en/docs/agents-and-tools/tool-use/overview)
+- [Claude docs: tool use overview](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview)
 - [Understanding JSON Schema](https://json-schema.org/understanding-json-schema)
 - [Langfuse 101](https://github.com/IcodeNet/langfuse-101): its tool-calling and multi-agent lessons trace the same loop in a real application
 

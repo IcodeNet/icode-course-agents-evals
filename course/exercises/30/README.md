@@ -21,7 +21,7 @@ Why it matters: without a golden set, "it seems better" is a feeling. With one, 
 
 ## Theory
 
-**Choose cases on purpose.** A good golden set covers each category, the known hard cases (the paraphrased billing ticket from step 0.1), the things the agent must refuse, and every bug you have fixed. Tags such as `billing`, `paraphrase` or `refusal` let you report results per slice, which matters in step 3.3. The [Claude docs on building evaluations](https://docs.claude.com/en/docs/test-and-evaluate/develop-tests) recommend writing many automatically gradable cases that reflect the real distribution of tasks, including edge cases.
+**Choose cases on purpose.** A good golden set covers each category, the known hard cases (the paraphrased billing ticket from step 0.1), the things the agent must refuse, and every bug you have fixed. Tags such as `billing`, `paraphrase` or `refusal` let you report results per slice, which matters in step 3.3. The [Claude docs on building evaluations](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests) recommend writing many automatically gradable cases that reflect the real distribution of tasks, including edge cases.
 
 **Prefer the loosest check that still catches the failure.** `exact` is precise but brittle: the reply "…support questions!" fails a case that ends with a full stop, though nothing is wrong. Model output varies in wording, so most checks should be `contains`, `not_contains` or `regex`, aimed at what matters (the right team, the right article, no false promise). Keep `exact` for text that really must be fixed, and normalise whitespace first so line breaks do not count as failures.
 

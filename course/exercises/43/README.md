@@ -60,7 +60,7 @@ explanation: >-
 
 - Zheng et al. (2023), [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://arxiv.org/abs/2306.05685): position, verbosity and self-enhancement bias in model judges
 - [Langfuse docs: LLM-as-a-judge](https://langfuse.com/docs/evaluation/evaluation-methods/llm-as-a-judge)
-- [Claude docs: create strong empirical evaluations](https://docs.claude.com/en/docs/test-and-evaluate/develop-tests), including model-based grading
+- [Claude docs: define success criteria and build evaluations](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests), including model-based grading
 - [eval-dashboards](https://github.com/IcodeNet/eval-dashboards): reports calibration kappa, category agreement and paired counts, and gates on kappa when the optional `minJudgeKappa` bar is set
 - [Langfuse 101](https://github.com/IcodeNet/langfuse-101): its lessons on rubrics, scores and evaluation
 
