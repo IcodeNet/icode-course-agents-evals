@@ -51,7 +51,7 @@ explanation: >-
 
 ## Further reading
 
-- [Claude docs: define your success criteria](https://docs.claude.com/en/docs/test-and-evaluate/define-success)
+- [Claude docs: define your success criteria](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests#define-your-success-criteria)
 - [Vitest: getting started](https://vitest.dev/guide/)
 - Icode Workshop, the engine this course runs in: [IcodeNet/Icode-workshop](https://github.com/IcodeNet/Icode-workshop)
 

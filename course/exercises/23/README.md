@@ -61,7 +61,7 @@ explanation: >-
 ## Further reading
 
 - [Model Context Protocol](https://modelcontextprotocol.io/): introduction and guides
-- [MCP architecture overview](https://modelcontextprotocol.io/docs/learn/architecture)
+- [MCP architecture overview, revision 2025-11-25](https://modelcontextprotocol.io/docs/2025-11-25/learn/architecture)
 - [MCP specification, version 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25)
 - [MCP specification, version 2026-07-28: changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
 - [JSON-RPC 2.0 specification](https://www.jsonrpc.org/specification)
