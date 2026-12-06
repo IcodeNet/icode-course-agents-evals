@@ -58,7 +58,7 @@ explanation: >-
 
 ## Further reading
 
-- [Claude docs: create strong empirical evaluations](https://docs.claude.com/en/docs/test-and-evaluate/develop-tests)
+- [Claude docs: define success criteria and build evaluations](https://platform.claude.com/docs/en/test-and-evaluate/develop-tests)
 - [Langfuse docs: evaluation overview](https://langfuse.com/docs/evaluation/overview)
 - [eval-dashboards](https://github.com/IcodeNet/eval-dashboards): evaluation artefacts, gate decisions and reports for agent evals
 - [Langfuse 101](https://github.com/IcodeNet/langfuse-101): its lessons on evaluations, scores and CI gating

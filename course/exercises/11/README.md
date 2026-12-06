@@ -18,7 +18,7 @@ Why it matters: tools change real things. `route_ticket` with `category: "sales"
 
 ## Theory
 
-**One schema, two jobs.** The input schema tells the model what to send and tells your code what to accept. Keeping both jobs on one definition means they cannot drift apart. Real APIs take the same shape: the [Claude tool use docs](https://docs.claude.com/en/docs/agents-and-tools/tool-use/overview) define each tool with `name`, `description` and `input_schema`, and an MCP server lists tools with an `inputSchema` (Module 2).
+**One schema, two jobs.** The input schema tells the model what to send and tells your code what to accept. Keeping both jobs on one definition means they cannot drift apart. Real APIs take the same shape: the [Claude tool use docs](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview) define each tool with `name`, `description` and `input_schema`, and an MCP server lists tools with an `inputSchema` (Module 2).
 
 **A small subset goes a long way.** This step supports `type` (`string`, `number`, `integer`, `boolean`), `enum`, `minLength`, `minimum`, `maximum`, `required` and `additionalProperties: false`. In production you use a full JSON Schema validator, but writing the subset yourself shows exactly what each keyword buys you:
 
