@@ -10,13 +10,15 @@
 //
 // Exit codes: 0 ready, 1 failed (server did not start, pull failed, bad setting), 2 Ollama is not installed.
 import { spawn, spawnSync } from "node:child_process";
+import { DEFAULT_MODELS } from "../providers/index.mjs";
 import { openSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** About 1 GB on disk, runs on a CPU, and supports tool calling in Ollama. */
-export const DEFAULT_MODEL = "qwen2.5:1.5b";
+// One source for the default local model: the same one the course's adapters use.
+export const DEFAULT_MODEL = DEFAULT_MODELS.ollama;
 export const DEFAULT_MODEL_SIZE = "about 1 GB";
 export const DEFAULT_BASE_URL = "http://localhost:11434/v1";
 export const EXIT = Object.freeze({ ready: 0, failed: 1, notInstalled: 2 });
