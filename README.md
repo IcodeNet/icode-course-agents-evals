@@ -67,8 +67,9 @@ From `course/`:
 | `npm run certificate -- --name "Your name"` | Issues your certificate of completion once every hands-on step passes (also on the Finish page); `npm run certificate -- --verify <file>` checks one. It is a signed record on your machine: it shows the record is unchanged since it was signed by the key it names (compare its verification code with the one on the printed certificate), not who did the work. A hands-on step counts once its tests pass on Your code in the workbench; runs on the Starter or Solution tab do not count, and recaps have no tests |
 | `npm test` | Engine acceptance: every starter fails, every solution passes, and the learner journey works |
 | `npm run test:browser` | Drives the real workshop UI in Chromium (`npx playwright install chromium` first) |
-| `npm run test:tools` | Unit tests for the runner scripts in `icode/` |
+| `npm run test:tools` | Unit tests for the runner scripts in `icode/`, the provider adapters in `providers/` and the compare runner in `compare/` |
 | `npm run local-model` | Optional: checks for Ollama, starts it and pulls a small local model for trying the course with a real model; the graded course never needs it ([docs/local-model.md](docs/local-model.md)) |
+| `npm run compare` | Optional: runs the agent, golden checks, tool-call scoring and judge against real models (Ollama by default; OpenAI or Anthropic only when named with `--providers`, after a cost estimate and `--yes`) and writes a side-by-side report to `compare-results/` (git-ignored). `npm run compare -- --help` lists the options |
 
 ## Continuous integration
 

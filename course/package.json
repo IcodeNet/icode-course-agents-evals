@@ -15,10 +15,11 @@
     "certificate": "node icode/run.mjs certificate",
     "learn:write": "node icode/learn.mjs write",
     "local-model": "node icode/local-model.mjs",
-    "typecheck": "tsc -p tsconfig.json && tsc -p providers/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p providers/tsconfig.json && tsc -p compare/tsconfig.json",
     "test": "node icode/acceptance.mjs",
     "test:browser": "node icode/browser.mjs",
-    "test:tools": "vitest run --dir icode --testTimeout=60000 && vitest run --dir providers"
+    "test:tools": "vitest run --dir icode --testTimeout=60000 && vitest run --dir providers && vitest run --dir compare",
+    "compare": "node --experimental-strip-types --disable-warning=ExperimentalWarning compare/cli.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
