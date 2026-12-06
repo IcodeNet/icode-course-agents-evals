@@ -474,3 +474,50 @@ describe("cost display", () => {
     expect(md).toContain("| Total cost | free (local) |");
   });
 });
+
+describe("judge and unpriced cost display", () => {
+  const where = { environment: "local machine", node: "v22", platform: "p" };
+  const render = (providers) => renderCompareReport({ date: "d", where, repeats: 1, providers, examplePrices: true });
+
+  test("a paid judge with no price shows as unpriced, not as a low dollar figure", async () => {
+    const agent = fakeProvider({ id: "ollama" });
+    const judge = fakeProvider({ id: "openai", paid: true, model: "mystery-model" });
+    const providers = summariseResults(await runCompare({ providers: [agent], judges: new Map([["ollama", judge]]), repeats: 1 }), { repeats: 1, prices: EXAMPLE_PRICES });
+    const md = render(providers);
+    expect(md).toContain("| Total cost | free (local) + judge (openai): unpriced, pass --prices |");
+    expect(md).not.toMatch(/\| Total cost \| free \(local\) \+ judge \$/);
+    expect(md).toContain("generations could not be priced; costs are understated.");
+  });
+
+  test("a paid provider with no price shows as unpriced; a partly priced one shows both", async () => {
+    const unpriced = fakeProvider({ id: "openai", paid: true, model: "mystery-model" });
+    const md = render(summariseResults(await runCompare({ providers: [unpriced], judges: judgesFor([unpriced], null), repeats: 1 }), { repeats: 1, prices: EXAMPLE_PRICES }));
+    expect(md).toContain("| Total cost | unpriced (5 unpriced calls, pass --prices) |");
+
+    const agent = fakeProvider({ id: "openai", paid: true, model: "gpt-4.1-mini" });
+    const judge = fakeProvider({ id: "anthropic", paid: true, model: "mystery-model" });
+    const partly = render(summariseResults(await runCompare({ providers: [agent], judges: new Map([["openai", judge]]), repeats: 1 }), { repeats: 1, prices: EXAMPLE_PRICES }));
+    expect(partly).toMatch(/\| Total cost \| \$\d+\.\d{4} \+ 3 unpriced calls, pass --prices \|/);
+  });
+
+  test("a free provider with the same model name as a paid judge does not make the judge free", async () => {
+    const agent = fakeProvider({ id: "ollama", model: "gpt-4.1-mini" });
+    const judge = fakeProvider({ id: "openai", paid: true, model: "gpt-4.1-mini" });
+    const [summary] = summariseResults(await runCompare({ providers: [agent], judges: new Map([["ollama", judge]]), repeats: 1 }), { repeats: 1, prices: EXAMPLE_PRICES });
+    // Only the three judge calls are billed: 100 input and 20 output tokens each, at the example gpt-4.1-mini prices.
+    expect(summary.cost.totalCostUsd).toBeCloseTo((3 * 100 * 0.4 + 3 * 20 * 1.6) / 1_000_000, 12);
+    expect(summary.cost.unpricedGenerations).toBe(0);
+  });
+
+  test("end to end: OLLAMA_MODEL equal to the paid judge's model still bills the judge", async () => {
+    const { fetch } = fakeFetch();
+    const t = io({ OLLAMA_BASE_URL: "http://localhost:11434", OLLAMA_MODEL: "gpt-4.1-mini", OPENAI_API_KEY: OPENAI_KEY }, { fetch });
+    expect(await main(["--judge", "openai", "--repeats", "1", "--yes"], t.io)).toBe(EXIT.ok);
+    const json = JSON.parse(Object.entries(t.files).find(([name]) => name.endsWith(".json"))[1]);
+    const md = Object.entries(t.files).find(([name]) => name.endsWith(".md"))[1];
+    const total = json.providers[0].cost.totalCostUsd;
+    // Three judge calls of 120 input and 30 output tokens from the fake server.
+    expect(total).toBeCloseTo((3 * 120 * 0.4 + 3 * 30 * 1.6) / 1_000_000, 12);
+    expect(md).toContain(`| Total cost | free (local) + judge $${total.toFixed(4)} (openai) |`);
+  });
+});
