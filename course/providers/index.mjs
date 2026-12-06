@@ -4,7 +4,7 @@
 // (Model.next(messages) → ModelTurn, and Judge = (prompt) => Promise<string>) with a real model, and report each
 // call's token usage and latency on the side, so the interfaces themselves stay unchanged.
 import { anthropic } from "./anthropic.mjs";
-import { ProviderConfigError } from "./http.mjs";
+import { MAX_TIMEOUT_MS, ProviderConfigError } from "./http.mjs";
 import { openAiCompatible } from "./openai-compatible.mjs";
 
 export { anthropic, ANTHROPIC_VERSION, fromAnthropicResponse, toAnthropicMessages, toAnthropicTools } from "./anthropic.mjs";
@@ -117,7 +117,7 @@ export function asJudge(provider, options = {}) {
 export const DEFAULT_MODELS = {
   openai: "gpt-4.1-mini",
   anthropic: "claude-haiku-4-5",
-  ollama: "llama3.2:3b",
+  ollama: "qwen2.5:1.5b",
 };
 
 /** @param {Record<string, string | undefined>} env @param {string} name */
@@ -144,7 +144,9 @@ export function providersFromEnv(env, options = {}) {
   const skip = options.onSkip ?? (() => {});
   const timeoutText = read(env, "PROVIDER_TIMEOUT_MS");
   const timeoutMs = timeoutText === undefined ? 60_000 : Number(timeoutText);
-  if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) throw new ProviderConfigError("PROVIDER_TIMEOUT_MS must be a positive whole number of milliseconds");
+  if (!Number.isInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > MAX_TIMEOUT_MS) {
+    throw new ProviderConfigError(`PROVIDER_TIMEOUT_MS must be a whole number of milliseconds from 1 to ${MAX_TIMEOUT_MS}`);
+  }
 
   const ollamaUrl = read(env, "OLLAMA_BASE_URL");
   if (ollamaUrl) {

@@ -319,7 +319,7 @@ describe("providersFromEnv", () => {
   test("builds ollama, openai and anthropic with stable ids, default models and paid flags", () => {
     const providers = providersFromEnv({ OLLAMA_BASE_URL: "http://localhost:11434", OPENAI_API_KEY: OPENAI_KEY, ANTHROPIC_API_KEY: ANTHROPIC_KEY });
     expect(providers.map((p) => [p.id, p.kind, p.model, p.baseUrl, p.paid])).toEqual([
-      ["ollama", "openai-compatible", "llama3.2:3b", "http://localhost:11434/v1", false],
+      ["ollama", "openai-compatible", "qwen2.5:1.5b", "http://localhost:11434/v1", false],
       ["openai", "openai-compatible", "gpt-4.1-mini", "https://api.openai.com/v1", true],
       ["anthropic", "anthropic", "claude-haiku-4-5", "https://api.anthropic.com", true],
     ]);
@@ -424,6 +424,33 @@ describe("key handling", () => {
       for (const exchange of Object.values(JSON.parse(text)).filter((v) => typeof v === "object")) {
         expect(Object.keys(exchange.request).sort()).toEqual(["body", "path"]);
       }
+    }
+  });
+});
+
+describe("configuration limits", () => {
+  test("a base URL with an empty query or fragment marker is refused", () => {
+    expect(() => openAiCompatible({ baseUrl: "https://api.example.com/v1?", model: "m" })).toThrow(/query or fragment/);
+    expect(() => openAiCompatible({ baseUrl: "https://api.example.com/v1#", model: "m" })).toThrow(/query or fragment/);
+  });
+
+  test("a timeout above what setTimeout accepts is refused, in the environment and in the factories", () => {
+    expect(() => providersFromEnv({ OLLAMA_BASE_URL: "http://localhost:11434", PROVIDER_TIMEOUT_MS: "99999999999" })).toThrow(/from 1 to 2147483647/);
+    expect(() => openAiCompatible({ baseUrl: "http://localhost:11434/v1", model: "m", timeoutMs: 99999999999 })).toThrow(/timeout/);
+    expect(() => anthropic({ apiKey: ANTHROPIC_KEY, model: "m", timeoutMs: 0 })).toThrow(/timeout/);
+  });
+
+  test("a key that cannot be sent in a header is refused with a clear message that does not contain the key", () => {
+    const bad = "sk-test\nINJECTED";
+    for (const make of [() => openAiCompatible({ baseUrl: "https://api.example.com/v1", apiKey: bad, model: "m" }), () => anthropic({ apiKey: bad, model: "m" })]) {
+      let message = "";
+      try {
+        make();
+      } catch (e) {
+        message = String(e?.message);
+      }
+      expect(message).toMatch(/cannot be sent in a header/);
+      expect(message).not.toContain("INJECTED");
     }
   });
 });

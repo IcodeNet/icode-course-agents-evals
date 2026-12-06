@@ -55,7 +55,7 @@ export function checkBaseUrl(provider, baseUrl) {
     throw new ProviderConfigError(`${provider}: base URL is not a valid URL`);
   }
   if (url.username || url.password) throw new ProviderConfigError(`${provider}: base URL must not contain credentials`);
-  if (url.search || url.hash) throw new ProviderConfigError(`${provider}: base URL must not contain a query or fragment`);
+  if (url.search || url.hash || /[?#]/.test(baseUrl)) throw new ProviderConfigError(`${provider}: base URL must not contain a query or fragment`);
   if (url.protocol === "http:") {
     if (!LOCAL_HOSTS.has(url.hostname)) {
       throw new ProviderConfigError(`${provider}: base URL must use https (http is allowed only for localhost and 127.0.0.1)`);
@@ -222,3 +222,26 @@ export function parseArgs(raw) {
 
 /** @param {unknown} value */
 export const toCount = (value) => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : 0);
+
+/** The longest timeout setTimeout accepts; a larger value would fire at once. */
+export const MAX_TIMEOUT_MS = 2_147_483_647;
+
+/**
+ * A timeout in milliseconds: a positive whole number no larger than MAX_TIMEOUT_MS.
+ * @param {string} provider @param {unknown} value @returns {number}
+ */
+export function checkTimeout(provider, value) {
+  if (typeof value !== "number" || !Number.isInteger(value) || value <= 0 || value > MAX_TIMEOUT_MS) {
+    throw new ProviderConfigError(`${provider}: timeout must be a whole number of milliseconds from 1 to ${MAX_TIMEOUT_MS}`);
+  }
+  return value;
+}
+
+/**
+ * An API key that can be sent in a header: printable ASCII with no spaces. The key itself is never put in the message.
+ * @param {string} provider @param {string} key @returns {string}
+ */
+export function checkKey(provider, key) {
+  if (!/^[\x21-\x7e]+$/.test(key)) throw new ProviderConfigError(`${provider}: API key contains characters that cannot be sent in a header`);
+  return key;
+}

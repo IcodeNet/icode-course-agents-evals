@@ -1,7 +1,7 @@
 // @ts-check
 // An adapter for any server that speaks the OpenAI Chat Completions API (POST {baseUrl}/chat/completions):
 // OpenAI itself, Ollama's /v1 endpoint, LM Studio, vLLM and OpenRouter.
-import { checkBaseUrl, parseArgs, postJson, ProviderConfigError, ProviderError, toCount } from "./http.mjs";
+import { checkBaseUrl, checkKey, checkTimeout, parseArgs, postJson, ProviderConfigError, ProviderError, toCount } from "./http.mjs";
 
 /**
  * The course's own types, from Module 1 (steps 10 and 11).
@@ -130,8 +130,8 @@ export function openAiCompatible(options) {
   const id = options.id ?? "openai-compatible";
   if (!options.model) throw new ProviderConfigError(`${id}: a model name is required`);
   const baseUrl = checkBaseUrl(id, options.baseUrl);
-  const apiKey = options.apiKey || undefined;
-  const timeoutMs = options.timeoutMs ?? 60_000;
+  const apiKey = options.apiKey ? checkKey(id, options.apiKey) : undefined;
+  const timeoutMs = checkTimeout(id, options.timeoutMs ?? 60_000);
   const maxResponseBytes = options.maxResponseBytes ?? 5_000_000;
   const model = options.model;
 

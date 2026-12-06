@@ -1,6 +1,6 @@
 // @ts-check
 // An adapter for the Anthropic Messages API (POST {baseUrl}/v1/messages).
-import { checkBaseUrl, parseArgs, postJson, ProviderConfigError, ProviderError, toCount } from "./http.mjs";
+import { checkBaseUrl, checkKey, checkTimeout, parseArgs, postJson, ProviderConfigError, ProviderError, toCount } from "./http.mjs";
 
 /**
  * @typedef {import("./openai-compatible.mjs").Message} Message
@@ -106,8 +106,8 @@ export function anthropic(options) {
   if (!options.apiKey) throw new ProviderConfigError(`${id}: an API key is required`);
   if (!options.model) throw new ProviderConfigError(`${id}: a model name is required`);
   const baseUrl = checkBaseUrl(id, options.baseUrl ?? "https://api.anthropic.com");
-  const apiKey = options.apiKey;
-  const timeoutMs = options.timeoutMs ?? 60_000;
+  const apiKey = checkKey(id, options.apiKey);
+  const timeoutMs = checkTimeout(id, options.timeoutMs ?? 60_000);
   const maxResponseBytes = options.maxResponseBytes ?? 5_000_000;
   const model = options.model;
 
