@@ -1,10 +1,13 @@
 // Offline tests for `npm run compare`. Every provider is a fake (an object shaped like the adapters' providers, or a
 // fake fetch behind the real adapters), so no request leaves the machine.
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, test, vi } from "vitest";
 import { ProviderError } from "../providers/index.mjs";
-import { EXIT, main } from "./cli.mjs";
+import { EXIT, main, redactedJson, secretsIn } from "./cli.mjs";
 import { guardedTools } from "./harbour.mjs";
-import { EXAMPLE_PRICES, estimateCost, renderCompareReport, runCompare, selectProviders, summariseResults, UsageError, withRetry } from "./run.mjs";
+import { checkPrices, EXAMPLE_PRICES, estimateCost, renderCompareReport, runCompare, selectProviders, summariseResults, UsageError, withRetry } from "./run.mjs";
 
 const OPENAI_KEY = "sk-test-openai-NOT-A-REAL-KEY-7f3a9c";
 const ANTHROPIC_KEY = "sk-ant-test-NOT-A-REAL-KEY-2b8e1d";
@@ -245,7 +248,7 @@ describe("renderCompareReport", () => {
 });
 
 /** A fake fetch that answers like an OpenAI-compatible server, with the golden replies. */
-function fakeFetch() {
+function fakeFetch({ answerFor = (answer) => answer } = {}) {
   const requests = [];
   const fetch = vi.fn(async (url, init = {}) => {
     requests.push({ url: String(url), init });
@@ -257,7 +260,7 @@ function fakeFetch() {
     const [calls, answer] = goodReplies[question];
     if (!body.messages.some((m) => m.role === "assistant") && calls.length)
       return reply({ content: null, tool_calls: calls.map((c, i) => ({ id: `c${i}`, type: "function", function: { name: c.name, arguments: JSON.stringify(c.args) } })) });
-    return reply({ content: answer });
+    return reply({ content: answerFor(answer) });
   });
   return { fetch, requests };
 }
@@ -355,5 +358,96 @@ describe("main", () => {
     expect(await main(["--bogus"], io({}).io)).toBe(EXIT.usage);
     expect(await main(["--repeats", "0"], io({}).io)).toBe(EXIT.usage);
     expect(await main(["--providers", "gpt"], io({}).io)).toBe(EXIT.usage);
+  });
+
+  test("a paid judge named with --judge is not called without --yes, and its note says it only judges", async () => {
+    const { fetch, requests } = fakeFetch();
+    const t = io({ OPENAI_API_KEY: OPENAI_KEY, OLLAMA_BASE_URL: "http://localhost:11434" }, { fetch });
+    expect(await main(["--judge", "openai"], t.io)).toBe(EXIT.needsConfirmation);
+    expect(requests.filter((r) => r.init.method === "POST")).toHaveLength(0);
+    expect(t.err.join("\n")).toContain("openai runs as judge only (named with --judge)");
+    expect(t.err.join("\n")).not.toContain("openai is configured but paid");
+    expect(t.out.join("\n")).toContain("Estimated cost");
+  });
+
+  test("a prices file that is not a table of finite, non-negative prices is a usage error", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "compare-prices-"));
+    const file = join(dir, "prices.json");
+    for (const bad of ["null", "[]", '{"toString": 1}', '{"m": {"inputPerMillion": -1, "outputPerMillion": 1}}']) {
+      writeFileSync(file, bad);
+      const t = io({ OPENAI_API_KEY: OPENAI_KEY }, { fetch: fakeFetch().fetch });
+      expect(await main(["--providers", "openai", "--prices", file], t.io)).toBe(EXIT.usage);
+      expect(t.err.join("\n")).toContain("prices in");
+    }
+    writeFileSync(file, '{"gpt-4.1-mini": {"inputPerMillion": 1, "outputPerMillion": 2}}');
+    const ok = io({ OPENAI_API_KEY: OPENAI_KEY }, { fetch: fakeFetch().fetch });
+    expect(await main(["--providers", "openai", "--prices", file], ok.io)).toBe(EXIT.needsConfirmation);
+    expect(ok.out.join("\n")).toContain(`Prices from ${file}`);
+  });
+
+  test("a remote Ollama host is noted at selection and labelled in the report, and stays free", async () => {
+    const { fetch } = fakeFetch();
+    const t = io({ OLLAMA_BASE_URL: "https://ollama.example.test" }, { fetch });
+    expect(await main(["--repeats", "1"], t.io)).toBe(EXIT.ok);
+    expect(t.err.join("\n")).toContain("ollama uses a remote Ollama host (ollama.example.test)");
+    const md = Object.entries(t.files).find(([name]) => name.endsWith(".md"))[1];
+    expect(md).toContain("| ollama | qwen2.5:1.5b | ollama.example.test | free (remote Ollama host) |");
+  });
+
+  test("a planted key is redacted everywhere, and a true/false variable cannot corrupt the JSON", async () => {
+    const planted = "sk-planted-ABCDEFGHI";
+    expect(planted).toHaveLength(20);
+    const { fetch } = fakeFetch({ answerFor: (answer) => `${answer} ${planted}` });
+    const t = io({ OPENAI_API_KEY: planted, USE_KEYCHAIN: "true", OLLAMA_BASE_URL: "http://localhost:11434" }, { fetch });
+    expect(await main(["--providers", "ollama,openai", "--repeats", "1", "--yes"], t.io)).toBe(EXIT.ok);
+    const json = Object.entries(t.files).find(([name]) => name.endsWith(".json"))[1];
+    const parsed = JSON.parse(json);
+    expect(parsed.providers[0].paid).toBe(false);
+    expect(parsed.providers[1].runs[0].answer).toContain("[REDACTED]");
+    for (const text of [...Object.values(t.files), ...t.out, ...t.err]) expect(text).not.toContain(planted);
+  });
+});
+
+describe("redaction helpers", () => {
+  test("secretsIn takes only secret-named variables with long, non-boolean, non-numeric values", () => {
+    const env = { OPENAI_API_KEY: "sk-0123456789", GITHUB_TOKEN: "ghp_abcdefgh", USE_KEYCHAIN: "true", MONKEY: "banana-bread", SHORT_KEY: "abc", FLAG_SECRET: "false", PORT_TOKEN: "12345678", DB_PASSWORD: "hunter2hunter2" };
+    expect(secretsIn(env)).toEqual(["sk-0123456789", "ghp_abcdefgh", "hunter2hunter2"]);
+  });
+
+  test("redactedJson replaces secrets inside strings and keeps the JSON valid", () => {
+    const text = redactedJson({ a: "key sk-0123456789 here", n: 1, ok: true }, ["sk-0123456789"]);
+    expect(JSON.parse(text)).toEqual({ a: "key [REDACTED] here", n: 1, ok: true });
+  });
+});
+
+describe("checkPrices", () => {
+  test("accepts a table of finite, non-negative prices, with no prototype", () => {
+    const prices = checkPrices({ m: { inputPerMillion: 0, outputPerMillion: 2 } }, "f");
+    expect(prices.m).toEqual({ inputPerMillion: 0, outputPerMillion: 2 });
+    expect(Object.getPrototypeOf(prices)).toBeNull();
+  });
+
+  test.each([null, [], "x", { toString: 1 }, { m: { inputPerMillion: 1 } }, { m: { inputPerMillion: Infinity, outputPerMillion: 1 } }, { m: [] }])("rejects %j", (value) => {
+    expect(() => checkPrices(value, "f")).toThrow(UsageError);
+  });
+
+  test("an unknown model name never finds an inherited price in the estimate", () => {
+    const providers = [fakeProvider({ id: "openai", paid: true, model: "toString" })];
+    const [row] = estimateCost({ providers, judges: judgesFor(providers, null), cases: [{ id: "a", input: "hi", checks: [], tags: [] }], repeats: 1, prices: EXAMPLE_PRICES });
+    expect(row).toMatchObject({ priced: false, typicalUsd: null });
+  });
+});
+
+describe("judge errors", () => {
+  test("an auth error from the judge stops judging for the rest of the run, and the report says so", async () => {
+    const agent = fakeProvider({ id: "ollama" });
+    const judge = fakeProvider({ id: "openai", paid: true, fail: () => { throw new ProviderError("openai", "auth", "authentication failed (HTTP 401); check the API key for this provider"); } });
+    const results = await runCompare({ providers: [agent], judges: new Map([["ollama", judge]]), repeats: 2 });
+    expect(judge.complete).toHaveBeenCalledTimes(1);
+    const providers = summariseResults(results, { repeats: 2, prices: EXAMPLE_PRICES });
+    expect(providers[0].judgeScores).toMatchObject({ scored: 0, failed: 1, stopped: { kind: "auth" } });
+    expect(providers[0].summary.passed).toBe(6);
+    const md = renderCompareReport({ date: "d", where: { environment: "local machine", node: "v22", platform: "p" }, repeats: 2, providers, examplePrices: false });
+    expect(md).toContain("not judged; judge stopped (auth error)");
   });
 });

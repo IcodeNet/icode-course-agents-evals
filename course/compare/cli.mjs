@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs, parseEnv } from "node:util";
 import { DEFAULT_MODELS, providersFromEnv, redact } from "../providers/index.mjs";
 import { golden } from "./harbour.mjs";
-import { EXAMPLE_PRICES, estimateCost, hostOf, KNOWN_PROVIDERS, LIMITS, renderCompareReport, runCompare, selectProviders, summariseResults, UsageError } from "./run.mjs";
+import { checkPrices, EXAMPLE_PRICES, estimateCost, hostOf, isLocalHost, KNOWN_PROVIDERS, LIMITS, renderCompareReport, runCompare, selectProviders, summariseResults, UsageError } from "./run.mjs";
 
 /** @typedef {import("../providers/index.mjs").Provider} Provider */
 
@@ -41,7 +41,7 @@ const configureHelp = (env) => `No model is ready to run.
 
 Free and local: install Ollama, pull a model (ollama pull ${DEFAULT_MODELS.ollama}), then set
   OLLAMA_BASE_URL=http://localhost:11434
-In a codespace, npm run local-model installs Ollama and pulls a small model.
+npm run local-model checks for Ollama, starts it and pulls a small model (see docs/local-model.md).
 
 Paid (run only when named, after a cost estimate): set OPENAI_API_KEY or ANTHROPIC_API_KEY, then
   npm run compare -- --providers openai,anthropic
@@ -49,11 +49,22 @@ Paid (run only when named, after a cost estimate): set OPENAI_API_KEY or ANTHROP
 Copy .env.example to .env (git ignores it), fill in what you use, and pass it with --env-file .env,
 or set the variables in your shell${env.CODESPACES === "true" ? " or as Codespaces secrets" : ""}.`;
 
-/** @param {Record<string, string | undefined>} env */
+/**
+ * The values of variables named like secrets (OPENAI_API_KEY, GITHUB_TOKEN, DB_PASSWORD), for redaction. Short
+ * values, true/false and numbers are left out: they are not secrets, and replacing them would mangle the output.
+ * @param {Record<string, string | undefined>} env
+ */
 export const secretsIn = (env) =>
   Object.entries(env)
-    .filter(([name, value]) => /KEY|TOKEN|SECRET|PASSWORD/i.test(name) && value && value.trim().length >= 4)
-    .map(([, value]) => /** @type {string} */ (value).trim());
+    .filter(([name]) => /(^|_)(API_?KEY|KEY|TOKEN|SECRET|PASSWORD)$/i.test(name))
+    .map(([, value]) => (value ?? "").trim())
+    .filter((value) => value.length >= 8 && !/^(true|false)$/i.test(value) && !Number.isFinite(Number(value)));
+
+/**
+ * Serialises a value as JSON with every secret replaced inside its strings, so the JSON stays valid.
+ * @param {unknown} value @param {readonly string[]} secrets
+ */
+export const redactedJson = (value, secrets) => JSON.stringify(value, (_key, v) => (typeof v === "string" ? redact(v, secrets) : v), 2);
 
 /**
  * Checks that a local OpenAI-compatible server answers GET {baseUrl}/models within two seconds.
@@ -131,17 +142,19 @@ export async function main(argv, io) {
     if (values.judge && !KNOWN_PROVIDERS.includes(values.judge)) throw new UsageError(`unknown judge provider: ${values.judge} (known: ${KNOWN_PROVIDERS.join(", ")})`);
     let prices = EXAMPLE_PRICES;
     if (values.prices) {
+      let parsed;
       try {
-        prices = JSON.parse(readFileSync(resolve(cwd, values.prices), "utf8"));
+        parsed = JSON.parse(readFileSync(resolve(cwd, values.prices), "utf8"));
       } catch {
         throw new UsageError(`cannot read prices from ${values.prices} (expected JSON)`);
       }
+      prices = checkPrices(parsed, values.prices);
     }
 
     /** @type {Record<string, string>} */
     const skipped = {};
     const configured = providersFromEnv(env, { fetch: io.fetch, onSkip: (id, reason) => (skipped[id] = reason) });
-    const { selected: chosen, notes } = selectProviders({ configured, skipped, names });
+    const { selected: chosen, notes } = selectProviders({ configured, skipped, names, judge: values["no-judge"] ? undefined : values.judge });
     const fetchImpl = io.fetch ?? globalThis.fetch;
     /** @type {Provider[]} */
     const selected = [];
@@ -150,7 +163,10 @@ export async function main(argv, io) {
         const message = `${provider.id} is not reachable at ${hostOf(provider)}: start it (ollama serve) or check OLLAMA_BASE_URL`;
         if (names) throw new UsageError(message);
         notes.push(message);
-      } else selected.push(provider);
+      } else {
+        if (!provider.paid && !isLocalHost(provider)) notes.push(`${provider.id} uses a remote Ollama host (${hostOf(provider)}); it is still treated as free`);
+        selected.push(provider);
+      }
     }
     for (const note of notes) err(`note: ${note}`);
     if (selected.length === 0) {
@@ -172,7 +188,7 @@ export async function main(argv, io) {
     if (billed) {
       out(`Estimated cost before anything runs (${golden.length} cases x ${repeats} repeats; tokens counted as characters / 4):`);
       for (const e of estimate) {
-        const cost = !e.paid ? "free (local)" : e.priced ? `about $${(e.typicalUsd ?? 0).toFixed(4)}, at most $${(e.upperUsd ?? 0).toFixed(4)}` : "no price for this model: pass --prices <file>";
+        const cost = !e.paid ? "free" : e.priced ? `about $${(e.typicalUsd ?? 0).toFixed(4)}, at most $${(e.upperUsd ?? 0).toFixed(4)}` : "no price for this model: pass --prices <file>";
         out(`  ${e.id} (${e.model}): ~${e.tokens.input} input + ~${e.tokens.output} output tokens, ${cost}`);
       }
       out(values.prices ? `  Prices from ${values.prices}.` : "  These use EXAMPLE prices, not current rates: check each provider's pricing page.");
@@ -197,10 +213,10 @@ export async function main(argv, io) {
     };
     const date = started.toISOString();
     const markdown = renderCompareReport({ date, where, repeats, providers, examplePrices: !values.prices && providers.some((p) => p.paid) });
-    const json = JSON.stringify({ date, where, repeats, limits: LIMITS, pricesSource: values.prices ? "file" : "example", providers }, null, 2);
+    const json = redactedJson({ date, where, repeats, limits: LIMITS, pricesSource: values.prices ? "file" : "example", providers }, secrets());
     const dir = resolve(cwd, values.out);
     const stamp = date.replace(/[-:]/g, "").replace(/\..*$/, "").replace("T", "-");
-    const files = { [`compare-${stamp}.md`]: redact(markdown, secrets()), [`compare-${stamp}.json`]: redact(json, secrets()) + "\n" };
+    const files = { [`compare-${stamp}.md`]: redact(markdown, secrets()), [`compare-${stamp}.json`]: json + "\n" };
     (io.write ?? writeFiles)(dir, files);
 
     for (const p of providers) {

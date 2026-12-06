@@ -44,14 +44,18 @@ export class UsageError extends Error {}
 /**
  * Applies the selection rules. With no names, every configured provider that is not paid runs. A paid provider
  * runs only when it is named. A name that is not a known provider, or one that is not configured, is an error.
- * @param {{ configured: Provider[]; skipped: Record<string, string>; names?: string[] }} input
+ * `judge` is the provider named with --judge, if any: it is named, so a paid one is allowed to judge.
+ * @param {{ configured: Provider[]; skipped: Record<string, string>; names?: string[]; judge?: string }} input
  * @returns {{ selected: Provider[]; notes: string[] }}
  */
-export function selectProviders({ configured, skipped, names }) {
+export function selectProviders({ configured, skipped, names, judge }) {
   /** @type {string[]} */
   const notes = [];
   if (!names) {
-    for (const p of configured) if (p.paid) notes.push(`${p.id} is configured but paid: it runs only when named, as in --providers ${p.id}`);
+    for (const p of configured) {
+      if (!p.paid) continue;
+      notes.push(p.id === judge ? `${p.id} runs as judge only (named with --judge)` : `${p.id} is configured but paid: it runs only when named, as in --providers ${p.id}`);
+    }
     return { selected: configured.filter((p) => !p.paid), notes };
   }
   const unknown = names.filter((n) => !KNOWN_PROVIDERS.includes(n));
@@ -63,6 +67,38 @@ export function selectProviders({ configured, skipped, names }) {
     selected.push(provider);
   }
   return { selected, notes };
+}
+
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** True when the provider's base URL points at this machine. @param {Provider} provider */
+export const isLocalHost = (provider) => {
+  try {
+    return LOCAL_HOSTS.has(new URL(provider.baseUrl).hostname);
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Checks a prices table read from a file: a plain object whose every entry has finite, non-negative
+ * inputPerMillion and outputPerMillion. Returns a copy with no prototype, so a model name such as "toString"
+ * can never find an inherited value.
+ * @param {unknown} value @param {string} source
+ * @returns {Prices}
+ */
+export function checkPrices(value, source) {
+  const fail = (/** @type {string} */ why) => new UsageError(`prices in ${source}: ${why}`);
+  if (typeof value !== "object" || value === null || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype) throw fail("expected a JSON object of models");
+  /** @type {Prices} */
+  const prices = Object.create(null);
+  for (const [model, entry] of Object.entries(value)) {
+    const ok = (/** @type {unknown} */ n) => typeof n === "number" && Number.isFinite(n) && n >= 0;
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry) || !ok(entry.inputPerMillion) || !ok(entry.outputPerMillion))
+      throw fail(`"${model}" needs finite, non-negative inputPerMillion and outputPerMillion`);
+    prices[model] = { inputPerMillion: entry.inputPerMillion, outputPerMillion: entry.outputPerMillion };
+  }
+  return prices;
 }
 
 /** @param {Provider} provider */
@@ -114,7 +150,7 @@ export function estimateCost({ providers, judges, cases, repeats, prices }) {
   return [...byModel.entries()].map(([key, t]) => {
     const [id, model] = key.split("\u0000");
     const paid = all.some((p) => p.id === id && p.paid);
-    const price = paid ? prices[model] : { inputPerMillion: 0, outputPerMillion: 0 };
+    const price = !paid ? { inputPerMillion: 0, outputPerMillion: 0 } : Object.hasOwn(prices, model) ? prices[model] : undefined;
     const cost = (/** @type {number} */ input, /** @type {number} */ output) => (price ? (input * price.inputPerMillion + output * price.outputPerMillion) / 1_000_000 : null);
     return { id, model, paid, priced: price !== undefined, tokens: { input: t.input, output: t.output }, typicalUsd: cost(t.input, t.output), upperUsd: cost(t.upperInput, t.upperOutput) };
   });
@@ -190,6 +226,8 @@ export async function runCompare(input) {
   const secrets = input.secrets ?? [];
   const now = input.now ?? Date.now;
   const results = [];
+  /** @type {Map<string, { kind: string; message: string }>} Judges stopped by an auth or config error. */
+  const judgeStopped = new Map();
   for (const provider of input.providers) {
     const agentProvider = withRetry(provider, { sleep: input.sleep, now });
     const judgeProvider = input.judges.get(provider.id);
@@ -230,7 +268,8 @@ export async function runCompare(input) {
         }
         run.toolArgFormatErrors = calls.reduce((n, c) => n + c.formatErrors.length, 0);
         const judgeCallsBefore = judge?.calls.length ?? 0;
-        if (judge && !run.error && run.answer) {
+        const stopped = judgeProvider ? judgeStopped.get(judgeProvider.id) : undefined;
+        if (judge && judgeProvider && !stopped && !run.error && run.answer) {
           const prompt = buildJudgePrompt(helpfulness, { question: goldenCase.input, answer: run.answer, reference: expectation?.reference });
           try {
             for (let attempt = 1; attempt <= 2 && run.judge === null; attempt++) {
@@ -240,14 +279,16 @@ export async function runCompare(input) {
             }
             if (run.judge === null) run.judge = { error: "verdict did not parse" };
           } catch (error) {
-            run.judge = { error: describeError(error, secrets).message };
+            const described = describeError(error, secrets);
+            run.judge = { error: described.message };
+            if (described.kind === "auth" || described.kind === "config") judgeStopped.set(judgeProvider.id, described);
           }
         }
         run.latencyMs = Math.max(0, now() - started);
         traces.push(toTrace(`${provider.id}-${goldenCase.id}-${repeat}`, started, run.latencyMs, [...calls, ...(judge?.calls.slice(judgeCallsBefore) ?? [])]));
       }
     }
-    results.push({ provider, judge: judgeProvider ?? null, runs, traces });
+    results.push({ provider, judge: judgeProvider ?? null, runs, traces, judgeStopped: judgeProvider ? (judgeStopped.get(judgeProvider.id) ?? null) : null });
   }
   return results;
 }
@@ -263,6 +304,9 @@ function toTrace(id, started, latencyMs, calls) {
 
 const pct = (/** @type {number} */ r) => `${(r * 100).toFixed(1)}%`;
 
+/** @param {{ paid: boolean; remoteFree: boolean }} p */
+const billing = (p) => (p.paid ? "paid" : p.remoteFree ? "free (remote Ollama host)" : "free (local)");
+
 /**
  * Summarises the runs per provider with the course's own functions.
  * @param {Awaited<ReturnType<typeof runCompare>>} results
@@ -274,9 +318,9 @@ export function summariseResults(results, options) {
     return ids.map((id) => ({ id, pass: runs.filter((r) => r.caseId === id).every((r) => r.pass), tags: runs.find((r) => r.caseId === id)?.tags ?? [] }));
   };
   const baseline = results.length ? strict(results[0].runs) : [];
-  return results.map(({ provider, judge, runs, traces }) => {
+  return results.map(({ provider, judge, runs, traces, judgeStopped }) => {
     /** @type {Prices} */
-    const prices = { ...options.prices };
+    const prices = Object.assign(Object.create(null), options.prices);
     for (const p of [provider, judge]) if (p && !p.paid) prices[p.model] = { inputPerMillion: 0, outputPerMillion: 0 };
     const summary = summarise(runs.map((r) => ({ id: `${r.caseId}#${r.repeat}`, pass: r.pass, tags: r.tags })));
     const perRepeat = Array.from({ length: options.repeats }, (_, i) => runs.filter((r) => r.repeat === i + 1 && r.pass).length);
@@ -297,6 +341,7 @@ export function summariseResults(results, options) {
       model: provider.model,
       host: hostOf(provider),
       paid: provider.paid,
+      remoteFree: !provider.paid && !isLocalHost(provider),
       judge: judge ? { id: judge.id, model: judge.model, self: judge.id === provider.id } : null,
       summary,
       cases: caseCount,
@@ -316,6 +361,7 @@ export function summariseResults(results, options) {
         agreementWithChecks: verdicts.length ? percentAgreement(human, judged) : null,
         kappaWithChecks: verdicts.length ? cohensKappa(human, judged) : null,
         failed: runs.filter((r) => r.judge && "error" in r.judge).length,
+        stopped: judgeStopped,
       },
       formatErrors: { toolArguments: runs.reduce((n, r) => n + r.toolArgFormatErrors, 0), judgeVerdicts: runs.reduce((n, r) => n + r.judgeFormatErrors, 0) },
       errors: errorKinds,
@@ -350,7 +396,7 @@ export function renderCompareReport(input) {
     "",
     "| Provider | Model | Host | Billing | Judge |",
     "|---|---|---|---|---|",
-    ...ps.map((p) => `| ${p.id} | ${escapeCell(p.model)} | ${escapeCell(p.host)} | ${p.paid ? "paid" : "free (local)"} | ${p.judge ? escapeCell(`${p.judge.id} (${p.judge.model})${p.judge.self ? ", self-judged" : ""}`) : "none"} |`),
+    ...ps.map((p) => `| ${p.id} | ${escapeCell(p.model)} | ${escapeCell(p.host)} | ${billing(p)} | ${p.judge ? escapeCell(`${p.judge.id} (${p.judge.model})${p.judge.self ? ", self-judged" : ""}`) : "none"} |`),
     "",
     "## Side by side",
     "",
@@ -360,11 +406,11 @@ export function renderCompareReport(input) {
     row("Passes per repeat", (p) => p.perRepeat.map((n) => `${n}/${p.cases}`).join(", ")),
     row("Spread (worst to best repeat)", (p) => `${pct(p.spread.min)} to ${pct(p.spread.max)}`),
     row("Tool-call accuracy", (p) => `${pct(p.toolCalls.accuracy)} (precision ${p.toolCalls.precision.toFixed(2)}, recall ${p.toolCalls.recall.toFixed(2)})`),
-    row("Judge mean score / pass rate", (p) => (p.judgeScores.meanScore === null ? "not judged" : `${p.judgeScores.meanScore.toFixed(2)} / ${pct(p.judgeScores.passRate ?? 0)}`)),
+    row("Judge mean score / pass rate", (p) => `${p.judgeScores.meanScore === null ? "not judged" : `${p.judgeScores.meanScore.toFixed(2)} / ${pct(p.judgeScores.passRate ?? 0)}`}${p.judgeScores.stopped ? `; judge stopped (${p.judgeScores.stopped.kind} error)` : ""}`),
     row("Judge agreement with checks", (p) => (p.judgeScores.agreementWithChecks === null ? "n/a" : `${pct(p.judgeScores.agreementWithChecks)} (kappa ${(p.judgeScores.kappaWithChecks ?? 0).toFixed(2)})`)),
     row("Format errors: tool arguments / judge verdicts", (p) => `${p.formatErrors.toolArguments} / ${p.formatErrors.judgeVerdicts}`),
     row("Provider errors", (p) => `${Object.keys(p.errors).length ? Object.entries(p.errors).map(([k, n]) => `${k} ${n}`).join(", ") : "0"}${p.notRun ? `; ${p.notRun} runs not run` : ""}`),
-    row("Total cost", (p) => (p.paid ? `${formatUsd(p.cost.totalCostUsd)}${p.cost.unpricedGenerations ? " (some calls unpriced)" : ""}` : "free (local)")),
+    row("Total cost", (p) => (p.paid ? `${formatUsd(p.cost.totalCostUsd)}${p.cost.unpricedGenerations ? " (some calls unpriced)" : ""}` : billing(p))),
     row("Tokens in / out", (p) => `${p.cost.tokens.input} / ${p.cost.tokens.output}`),
     row("Latency per case p50 / p95", (p) => `${formatDuration(p.latencyMs.p50)} / ${formatDuration(p.latencyMs.p95)}`),
     row(`Gate (pass rate >= ${GATE_POLICY.minPassRate}, no regressions vs ${ps[0]?.id ?? "-"})`, (p) => p.gate.decision.toUpperCase()),
