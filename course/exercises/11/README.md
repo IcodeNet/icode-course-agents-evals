@@ -2,7 +2,7 @@
 
 ## Concept
 
-The model can only use a tool it knows about. Each tool is offered to the model as a **definition**: a name, a description written for the model, and an **input schema** in [JSON Schema](https://json-schema.org/understanding-json-schema) that says which arguments the tool takes. The model reads the definitions and produces tool calls whose arguments are supposed to match.
+The model can only use a tool it knows about. Each tool is offered to the model as a **definition**: a name, a description written for the model, and an **input schema** in [JSON Schema](https://json-schema.org/understanding-json-schema/reference) that says which arguments the tool takes. The model reads the definitions and produces tool calls whose arguments are supposed to match.
 
 "Supposed to" is the point of this step. A model can leave out a required field, invent a category that does not exist, pass `"24"` instead of `24`, or add an argument nobody asked for. Before any tool runs, the host checks the arguments against the same schema it showed the model.
 
