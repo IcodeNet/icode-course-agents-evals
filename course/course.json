@@ -70,6 +70,40 @@
           ]
         }
       ]
+    },
+    {
+      "id": "module-02-mcp",
+      "title": "Module 2 · MCP",
+      "exercises": [
+        {
+          "id": "what-an-mcp-server-exposes",
+          "title": "What an MCP server exposes",
+          "steps": [
+            "20"
+          ]
+        },
+        {
+          "id": "a-tool-server-you-test-in-process",
+          "title": "A tool server you test in-process",
+          "steps": [
+            "21"
+          ]
+        },
+        {
+          "id": "an-mcp-client-for-the-agent",
+          "title": "An MCP client for the agent",
+          "steps": [
+            "22"
+          ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "23"
+          ]
+        }
+      ]
     }
   ]
 }

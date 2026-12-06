@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "A tool server you test in-process",
+  "description": "Finish the Harbour Analytics MCP server with tools/call, tell protocol errors from tool errors, and test a whole session in-process with no transport.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "task": "Implement callTool and serve in index.ts, then run the tests."
+}
