@@ -37,7 +37,7 @@ There is no hands-on in this step. `notes.md` is yours to fill in.
 
 ## Try it with real models
 
-This part is optional, costs nothing unless you choose a paid provider, and is not graded. Once the course is done, `npm run compare` in `course/` runs the course's reference triage agent, golden checks, tool-call scoring and judge (the solution code, not your own files) against real models: a free local model through Ollama by default, and OpenAI or Anthropic only when you name them with `--providers` or `--judge` and confirm a cost estimate. It writes a side-by-side report of pass rate per repeat, tool-call accuracy, format errors, cost and latency. The guide [docs/real-models.md](https://github.com/IcodeNet/icode-course-agents-evals/blob/main/docs/real-models.md) in the course repository covers set-up, keys, options and how to read the report.
+This part is optional, costs nothing unless you choose a paid provider, and is not graded. Once the course is done, `npm run compare` in `course/` runs the course's reference triage agent, golden checks, tool-call scoring and judge (the solution code, not your own files) against real models: a free local model through Ollama by default, and OpenAI or Anthropic only when you name them with `--providers` or `--judge` and confirm a cost estimate. It writes a side-by-side report of pass rate per repeat, tool-call accuracy, format errors, cost and latency. The guide `docs/real-models.md` in the course repository covers set-up, keys, options and how to read the report.
 
 ## Check questions
 
