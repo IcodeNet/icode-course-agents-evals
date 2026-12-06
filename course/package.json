@@ -14,6 +14,7 @@
     "validate": "node icode/run.mjs validate",
     "certificate": "node icode/run.mjs certificate",
     "learn:write": "node icode/learn.mjs write",
+    "local-model": "node icode/local-model.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node icode/acceptance.mjs",
     "test:browser": "node icode/browser.mjs",
