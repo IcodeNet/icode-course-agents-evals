@@ -2,6 +2,8 @@
 
 ## Concept
 
+> This module teaches MCP revision 2025-11-25. A newer revision, 2026-07-28, exists; check its [changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog) before you build against the current protocol.
+
 In Module 1 the tools lived inside the agent's own code. That works for one agent, but Harbour Analytics has several assistants that all need the same account lookup and the same support policies. The **Model Context Protocol (MCP)** is an open protocol for exactly this: a **server** offers tools and data once, and any MCP-capable application can use them.
 
 ```text
@@ -30,9 +32,9 @@ Why it matters: MCP separates *who builds the tool* from *who uses it*. The supp
 | Response | the same `id`, and either `result` or `error` | `{"jsonrpc":"2.0","id":1,"result":{"tools":[…]}}` |
 | Notification | a `method` but **no** `id`; it gets no response | `{"jsonrpc":"2.0","method":"notifications/initialized"}` |
 
-**Errors have standard codes.** JSON-RPC defines `-32700` (parse error), `-32600` (invalid request), `-32601` (method not found) and `-32602` (invalid params). The MCP specification uses `-32002` for a resource that does not exist. When a message cannot even be parsed, there is no id to answer, so the response uses `"id": null`. MCP also says a request id must be a string or a number, never `null`. JSON-RPC allows `params` as an array or an object, but MCP always sends an object, so this server rejects an array as an invalid request.
+**Errors have standard codes.** JSON-RPC defines `-32700` (parse error), `-32600` (invalid request), `-32601` (method not found) and `-32602` (invalid params). In revision 2025-11-25, the MCP specification uses `-32002` for a resource that does not exist. When a message cannot even be parsed, there is no id to answer, so the response uses `"id": null`. MCP also says a request id must be a string or a number, never `null`. JSON-RPC allows `params` as an array or an object, but MCP always sends an object, so this server rejects an array as an invalid request.
 
-**A session starts with a handshake.** The [lifecycle section of the specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle) has the client send `initialize` with the protocol version it wants, its capabilities and its name. The server answers with the version it agrees to, its own capabilities and its name, and the client then sends the `notifications/initialized` notification. Protocol versions are dates, such as `2025-11-25`. If the server does not support the version the client asked for, it answers with one it does support, and the client decides whether it can continue.
+**In 2025-11-25, a session starts with a handshake.** The [lifecycle section of that revision](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle) has the client send `initialize` with the protocol version it wants, its capabilities and its name. The server answers with the version it agrees to, its own capabilities and its name, and the client then sends the `notifications/initialized` notification. Protocol versions are dates, such as `2025-11-25`. If the server does not support the version the client asked for, it answers with one it does support, and the client decides whether it can continue.
 
 **Capabilities say what is on offer.** A server that answers `capabilities: { tools: {}, resources: {} }` is saying "you may call `tools/list`, `tools/call`, `resources/list` and `resources/read`". Clients should not use features the server did not declare.
 

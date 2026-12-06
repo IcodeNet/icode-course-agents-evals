@@ -2,6 +2,8 @@
 
 Module 2 moves the Harbour Analytics tools behind an MCP server, so any MCP-capable application can use them, and connects the triage agent to that server through a client. Every piece is tested in-process with plain strings.
 
+> This module teaches MCP revision 2025-11-25. A newer revision, 2026-07-28, exists; check its [changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog) before you build against the current protocol.
+
 There is no hands-on in this step. `notes.md` is yours to fill in.
 
 ## What each step solved
@@ -61,6 +63,7 @@ explanation: >-
 - [Model Context Protocol](https://modelcontextprotocol.io/): introduction and guides
 - [MCP architecture overview](https://modelcontextprotocol.io/docs/learn/architecture)
 - [MCP specification, version 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25)
+- [MCP specification, version 2026-07-28: changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
 - [JSON-RPC 2.0 specification](https://www.jsonrpc.org/specification)
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
 
