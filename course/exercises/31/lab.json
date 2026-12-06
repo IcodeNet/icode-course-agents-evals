@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "Tool-call correctness",
+  "description": "Grade what the agent did, not just what it said: match its tool calls against the expected ones, with argument subsets, order and precision and recall.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "task": "Implement extractToolCalls, callMatches and scoreToolCalls in index.ts, then run the tests."
+}

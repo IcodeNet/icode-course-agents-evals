@@ -104,6 +104,40 @@
           ]
         }
       ]
+    },
+    {
+      "id": "module-03-eval-datasets-and-metrics",
+      "title": "Module 3 · Eval datasets and metrics",
+      "exercises": [
+        {
+          "id": "golden-sets-and-checks",
+          "title": "Golden sets and checks",
+          "steps": [
+            "30"
+          ]
+        },
+        {
+          "id": "tool-call-correctness",
+          "title": "Tool-call correctness",
+          "steps": [
+            "31"
+          ]
+        },
+        {
+          "id": "pass-rates-and-regression-gates",
+          "title": "Pass rates and regression gates",
+          "steps": [
+            "32"
+          ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "33"
+          ]
+        }
+      ]
     }
   ]
 }
