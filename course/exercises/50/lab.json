@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "Traces, observations and scores",
+  "description": "Rebuild one agent run from a flat trace export: nest spans, generations, tool calls and events, draw the tree with durations, and group its scores.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "task": "Implement durationMs, buildTree, renderTree and scoresByName in index.ts, then run the tests."
+}

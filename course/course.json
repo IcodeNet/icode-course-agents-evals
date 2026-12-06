@@ -172,6 +172,40 @@
           ]
         }
       ]
+    },
+    {
+      "id": "module-05-tracing-and-dashboards",
+      "title": "Module 5 · Tracing and dashboards",
+      "exercises": [
+        {
+          "id": "traces-observations-and-scores",
+          "title": "Traces, observations and scores",
+          "steps": [
+            "50"
+          ]
+        },
+        {
+          "id": "cost-and-latency-aggregation",
+          "title": "Cost and latency aggregation",
+          "steps": [
+            "51"
+          ]
+        },
+        {
+          "id": "a-small-eval-report",
+          "title": "A small eval report",
+          "steps": [
+            "52"
+          ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "53"
+          ]
+        }
+      ]
     }
   ]
 }
