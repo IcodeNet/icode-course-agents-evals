@@ -293,7 +293,11 @@ export async function runCompare(input) {
   return results;
 }
 
-/** @param {string} id @param {number} started @param {number} latencyMs @param {CallRecord[]} calls @returns {Trace} */
+/**
+ * One case as a step 51 trace. Each generation is named after its provider id, which summariseResults uses to price
+ * by provider and model.
+ * @param {string} id @param {number} started @param {number} latencyMs @param {CallRecord[]} calls @returns {Trace}
+ */
 function toTrace(id, started, latencyMs, calls) {
   const at = (/** @type {number} */ ms) => new Date(started + ms).toISOString();
   /** @type {Observation[]} */
@@ -310,9 +314,13 @@ const pct = (/** @type {number} */ r) => `${(r * 100).toFixed(1)}%`;
  * @param {{ paid: boolean; remoteFree: boolean; judge: { id: string; paid: boolean } | null; cost: { totalCostUsd: number; unpricedGenerations: number } }} p
  */
 const totalCost = (p) => {
-  const unpriced = p.cost.unpricedGenerations ? " (some calls unpriced)" : "";
-  if (p.paid) return `${formatUsd(p.cost.totalCostUsd)}${unpriced}`;
-  if (p.judge?.paid) return `${billing(p)} + judge ${formatUsd(p.cost.totalCostUsd)} (${p.judge.id})${unpriced}`;
+  const n = p.cost.unpricedGenerations;
+  if (p.paid) {
+    if (!n) return formatUsd(p.cost.totalCostUsd);
+    const calls = `${n} unpriced ${n === 1 ? "call" : "calls"}, pass --prices`;
+    return p.cost.totalCostUsd > 0 ? `${formatUsd(p.cost.totalCostUsd)} + ${calls}` : `unpriced (${calls})`;
+  }
+  if (p.judge?.paid) return n ? `${billing(p)} + judge (${p.judge.id}): unpriced, pass --prices` : `${billing(p)} + judge ${formatUsd(p.cost.totalCostUsd)} (${p.judge.id})`;
   return billing(p);
 };
 
@@ -331,9 +339,17 @@ export function summariseResults(results, options) {
   };
   const baseline = results.length ? strict(results[0].runs) : [];
   return results.map(({ provider, judge, runs, traces, judgeStopped }) => {
+    // Priced by provider and model, so a free provider never zeroes a paid judge that uses the same model name.
+    const key = (/** @type {string} */ id, /** @type {string | undefined} */ model) => `${id}/${model}`;
     /** @type {Prices} */
-    const prices = Object.assign(Object.create(null), options.prices);
-    for (const p of [provider, judge]) if (p && !p.paid) prices[p.model] = { inputPerMillion: 0, outputPerMillion: 0 };
+    const prices = Object.create(null);
+    for (const p of [provider, judge]) {
+      if (!p) continue;
+      if (!p.paid) prices[key(p.id, p.model)] = { inputPerMillion: 0, outputPerMillion: 0 };
+      else if (Object.hasOwn(options.prices, p.model)) prices[key(p.id, p.model)] = options.prices[p.model];
+    }
+    /** @type {Trace[]} */
+    const pricedTraces = traces.map((t) => ({ ...t, observations: t.observations.map((o) => (o.type === "GENERATION" ? { ...o, model: key(o.name, o.model) } : o)) }));
     const summary = summarise(runs.map((r) => ({ id: `${r.caseId}#${r.repeat}`, pass: r.pass, tags: r.tags })));
     const perRepeat = Array.from({ length: options.repeats }, (_, i) => runs.filter((r) => r.repeat === i + 1 && r.pass).length);
     const caseCount = new Set(runs.map((r) => r.caseId)).size;
@@ -342,8 +358,8 @@ export function summariseResults(results, options) {
     const verdicts = runs.flatMap((r) => (r.judge && "score" in r.judge ? [{ judge: r.judge, run: r }] : []));
     const human = verdicts.map((v) => (v.run.pass ? "pass" : "fail"));
     const judged = verdicts.map((v) => (v.judge.pass ? "pass" : "fail"));
-    const agg = aggregate(traces, prices);
-    const unpricedPaid = traces.flatMap((t) => t.observations).filter((o) => o.type === "GENERATION" && generationCost(o, prices) === undefined).length;
+    const agg = aggregate(pricedTraces, prices);
+    const unpricedPaid = pricedTraces.flatMap((t) => t.observations).filter((o) => o.type === "GENERATION" && generationCost(o, prices) === undefined).length;
     const comparison = compareRuns(baseline, strict(runs));
     /** @type {Record<string, number>} */
     const errorKinds = {};
