@@ -1,0 +1,19 @@
+{
+  "name": "AI Agents and Evals",
+  // Node.js 22 (the course needs 22.13 or later) with git. A course that needs more tools adds devcontainer features here.
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  // Once, when the codespace is created: the pinned engine and the course dependencies.
+  "postCreateCommand": "cd course && npm run setup",
+  // Each time a client attaches, after setup: `npm start` in a terminal of its own, unless the workshop is already
+  // running (start-workshop.sh checks port 5173 first).
+  "postAttachCommand": "bash .devcontainer/start-workshop.sh",
+  // The workshop UI opens in the browser. The sandbox (4318) is loaded by the UI in frames, so it must be forwarded;
+  // keep it private, the default: the engine accepts only these exact forwarded origins.
+  // The API (4317) stays behind the UI's proxy and accepts only loopback Host headers, so it is never forwarded.
+  "forwardPorts": [5173, 4318],
+  "portsAttributes": {
+    "5173": { "label": "Workshop", "onAutoForward": "openBrowser" },
+    "4317": { "label": "Workshop API (internal)", "onAutoForward": "ignore" },
+    "4318": { "label": "Workshop sandbox", "onAutoForward": "silent" }
+  }
+}

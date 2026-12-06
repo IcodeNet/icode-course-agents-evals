@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "Turn titles into URL slugs",
+  "description": "Write slugify, a small pure function with clear rules, and let the tests tell you when every rule holds.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "task": "Implement slugify in index.ts, then run the tests."
+}

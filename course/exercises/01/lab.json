@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "How this course works",
+  "description": "Learn how lessons, check questions, starters, tests and solutions fit together, and write a version check that compares versions as numbers.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "task": "Implement parseVersion and atLeast in index.ts, then run the tests."
+}

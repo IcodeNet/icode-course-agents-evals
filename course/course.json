@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "title": "Course title · Replace with your course's subject",
+  "repository": "https://github.com/IcodeNet/icode-course-agents-evals",
+  "tracks": [
+    {
+      "id": "typescript",
+      "title": "TypeScript",
+      "language": "TypeScript",
+      "runtime": "node",
+      "description": "TypeScript on Node.js 22 with Vitest: the course's default track, with every step.",
+      "requires": {
+        "tool": "Node.js",
+        "minVersion": "22.13.0",
+        "installUrl": "https://nodejs.org/en/download"
+      }
+    }
+  ],
+  "modules": [
+    {
+      "id": "module-00-welcome",
+      "title": "Module 0 · Welcome",
+      "exercises": [
+        {
+          "id": "course-orientation",
+          "title": "How this course works",
+          "steps": [
+            "01"
+          ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "02"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-01-first-topic",
+      "title": "Module 1 · Your first topic",
+      "exercises": [
+        {
+          "id": "slugify",
+          "title": "Turn titles into URL slugs",
+          "steps": [
+            "03"
+          ]
+        },
+        {
+          "id": "module-recap",
+          "title": "Recap: what we learned",
+          "steps": [
+            "04"
+          ]
+        }
+      ]
+    }
+  ]
+}
