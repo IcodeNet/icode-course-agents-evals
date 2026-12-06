@@ -304,6 +304,18 @@ function toTrace(id, started, latencyMs, calls) {
 
 const pct = (/** @type {number} */ r) => `${(r * 100).toFixed(1)}%`;
 
+/**
+ * The Total cost cell. A free provider's own calls cost nothing, so when a paid judge grades it, the whole total is
+ * the judge's spend, shown after the free label.
+ * @param {{ paid: boolean; remoteFree: boolean; judge: { id: string; paid: boolean } | null; cost: { totalCostUsd: number; unpricedGenerations: number } }} p
+ */
+const totalCost = (p) => {
+  const unpriced = p.cost.unpricedGenerations ? " (some calls unpriced)" : "";
+  if (p.paid) return `${formatUsd(p.cost.totalCostUsd)}${unpriced}`;
+  if (p.judge?.paid) return `${billing(p)} + judge ${formatUsd(p.cost.totalCostUsd)} (${p.judge.id})${unpriced}`;
+  return billing(p);
+};
+
 /** @param {{ paid: boolean; remoteFree: boolean }} p */
 const billing = (p) => (p.paid ? "paid" : p.remoteFree ? "free (remote Ollama host)" : "free (local)");
 
@@ -342,7 +354,7 @@ export function summariseResults(results, options) {
       host: hostOf(provider),
       paid: provider.paid,
       remoteFree: !provider.paid && !isLocalHost(provider),
-      judge: judge ? { id: judge.id, model: judge.model, self: judge.id === provider.id } : null,
+      judge: judge ? { id: judge.id, model: judge.model, self: judge.id === provider.id, paid: judge.paid } : null,
       summary,
       cases: caseCount,
       perRepeat,
@@ -410,7 +422,7 @@ export function renderCompareReport(input) {
     row("Judge agreement with checks", (p) => (p.judgeScores.agreementWithChecks === null ? "n/a" : `${pct(p.judgeScores.agreementWithChecks)} (kappa ${(p.judgeScores.kappaWithChecks ?? 0).toFixed(2)})`)),
     row("Format errors: tool arguments / judge verdicts", (p) => `${p.formatErrors.toolArguments} / ${p.formatErrors.judgeVerdicts}`),
     row("Provider errors", (p) => `${Object.keys(p.errors).length ? Object.entries(p.errors).map(([k, n]) => `${k} ${n}`).join(", ") : "0"}${p.notRun ? `; ${p.notRun} runs not run` : ""}`),
-    row("Total cost", (p) => (p.paid ? `${formatUsd(p.cost.totalCostUsd)}${p.cost.unpricedGenerations ? " (some calls unpriced)" : ""}` : billing(p))),
+    row("Total cost", totalCost),
     row("Tokens in / out", (p) => `${p.cost.tokens.input} / ${p.cost.tokens.output}`),
     row("Latency per case p50 / p95", (p) => `${formatDuration(p.latencyMs.p50)} / ${formatDuration(p.latencyMs.p95)}`),
     row(`Gate (pass rate >= ${GATE_POLICY.minPassRate}, no regressions vs ${ps[0]?.id ?? "-"})`, (p) => p.gate.decision.toUpperCase()),
