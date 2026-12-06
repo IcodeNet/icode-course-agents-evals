@@ -12,11 +12,11 @@ agent loop ──► handler "lookup_account" ──► client.callTool ──�
 
 The client takes a single `send` function: give it a string, get back the reply string (or `null`). Over stdio, `send` would write a line to the server process and wait for the matching line. In the tests it calls `serve` directly, an **in-memory transport** that also logs every message, so a test can assert exactly what went over the wire.
 
-Why it matters: this adapter is where two contracts meet, MCP's on one side and your agent's on the other. Getting ids, errors and the handshake right here means every server you connect later just works.
+Why it matters: this adapter is where two contracts meet, MCP's on one side and your agent's on the other. Getting ids, errors and the handshake right here means every server that speaks the same revision connects the same way.
 
 ## Theory
 
-**The handshake comes first.** `connect` sends `initialize` with the client's protocol version, capabilities and name. If the server agrees a different version, the client cannot be sure it understands the replies, so it stops with a clear error. Otherwise it sends the `notifications/initialized` notification and the session is ready. Notifications have no id and get no reply, so the client does not wait for one.
+**In revision 2025-11-25, the handshake comes first.** `connect` sends `initialize` with the client's protocol version, capabilities and name. If the server agrees a different version, the client cannot be sure it understands the replies, so it stops with a clear error. Otherwise it sends the `notifications/initialized` notification and the session is ready. Notifications have no id and get no reply, so the client does not wait for one.
 
 **Ids match replies to requests.** Each request gets the next id, starting at 1. Over a real transport several requests can be in flight at once and replies can arrive in any order, so a client keeps a table of pending ids. This client sends one request at a time, but still checks that the reply's id is the one it sent: a mismatch means a broken transport or server, and carrying on would hand one request's result to another.
 
