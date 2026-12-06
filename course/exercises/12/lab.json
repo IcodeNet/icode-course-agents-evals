@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "Stopping conditions",
+  "description": "Decide when an agent run ends: a final tool, turn and tool-call budgets, repeated-call detection, and tool errors the model can recover from.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "task": "Implement callKey and runAgent in index.ts, then run the tests."
+}

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "Calibration and agreement",
+  "description": "Check the judge against human labels before trusting it: confusion matrix, raw agreement, and Cohen's kappa, which corrects agreement for chance.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "task": "Implement percentAgreement, confusionMatrix, cohensKappa and calibrationReport in index.ts, then run the tests."
+}

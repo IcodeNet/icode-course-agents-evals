@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "Tool schemas and argument validation",
+  "description": "Describe tools with JSON Schema, check the model's arguments before a tool runs, and turn every failure into a message the model can read.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "task": "Implement validateArgs and callTool in index.ts, then run the tests."
+}

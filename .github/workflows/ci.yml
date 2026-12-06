@@ -1,0 +1,59 @@
+name: CI
+on:
+  push:
+  pull_request:
+  # The nightly link sweep dispatches CI on the PR it opens: pushes made with the workflow token start no
+  # pull_request run, a workflow_dispatch does, and its checks show on the PR's head commit.
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    # Fast sanity checks that need no engine: the repository scripts' unit tests and valid JSON manifests.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Script unit tests
+        run: node --test scripts/*.test.mjs
+      - name: course.json and every lab.json are valid JSON
+        run: |
+          status=0
+          for file in course/course.json course/package.json course/icode/engine.json $(find course/exercises -name lab.json | sort); do
+            if node -e 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"))' "$file"; then echo "ok $file"; else echo "::error file=$file::not valid JSON"; status=1; fi
+          done
+          exit $status
+  course:
+    # Icode Workshop course: runs every lesson through the pinned engine, then the real UI in Chromium.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: course
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Set up course and pinned Icode engine
+        run: npm run setup
+      - run: npm run doctor
+      - run: npm run typecheck
+      - name: Course tooling unit tests (engine pin, Learn boxes)
+        run: npm run test:tools
+      - run: npm run validate
+      - name: Engine acceptance (starters fail, solutions pass, learner journey)
+        run: npm test
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+      - name: Browser acceptance
+        run: npm run test:browser
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: course-acceptance
+          path: course/acceptance-results/
+          if-no-files-found: warn

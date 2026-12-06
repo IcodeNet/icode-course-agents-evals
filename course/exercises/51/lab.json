@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "Cost and latency aggregation",
+  "description": "Turn many traces into the numbers that run a service: cost per generation and per trace, token totals, per-model breakdowns and latency percentiles.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "task": "Implement generationCost, traceLatencyMs, percentile and aggregate in index.ts, then run the tests."
+}

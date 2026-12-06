@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "A small eval report",
+  "description": "Put quality, the gate decision, cost and latency into one Markdown report a reviewer can read in CI, with safe table cells and honest notes.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "task": "Implement escapeCell, formatDuration, formatUsd and renderReport in index.ts, then run the tests."
+}

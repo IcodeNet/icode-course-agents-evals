@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "An MCP client for the agent",
+  "description": "Write the client side of MCP: the handshake, request ids and errors, and an adapter that hands the server's tools to the agent loop.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "task": "Implement createClient and toAgentTools in index.ts, then run the tests."
+}

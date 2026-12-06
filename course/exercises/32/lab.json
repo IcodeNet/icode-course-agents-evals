@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "Pass rates and regression gates",
+  "description": "Roll case results up into overall and per-tag pass rates, compare a run with its baseline, and gate a release in CI.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "task": "Implement summarise, compareRuns and gate in index.ts, then run the tests."
+}

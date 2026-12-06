@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "What an MCP server exposes",
+  "description": "Learn what an MCP server offers (tools and resources over JSON-RPC 2.0) and write the message parser and request handler for a tiny Harbour Analytics server.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "task": "Implement parseMessage and handleRequest in index.ts, then run the tests."
+}

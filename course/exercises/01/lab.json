@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "What you build in this course",
+  "description": "Meet Harbour Analytics and its support desk, parse tickets at the boundary, and write the keyword baseline the triage agent must beat.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "task": "Implement parseTicket and keywordCategory in index.ts, then run the tests."
+}

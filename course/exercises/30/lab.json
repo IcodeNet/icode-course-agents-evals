@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "Golden sets and checks",
+  "description": "Build a golden set for the triage agent and grade replies with deterministic checks: exact, contains, not_contains and regex.",
+  "runtime": "node",
+  "entry": "index.ts",
+  "testScript": "test",
+  "testArgs": [
+    "--run"
+  ],
+  "task": "Implement normalise, runCheck, gradeCase and validateDataset in index.ts, then run the tests."
+}
