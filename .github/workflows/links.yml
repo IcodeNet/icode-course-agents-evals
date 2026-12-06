@@ -29,15 +29,18 @@ jobs:
           node-version: '22'
       - name: Link checker unit tests (mocked MCP and HTTP)
         run: node --test scripts/check-links.test.mjs
+      # Keep this canary in every course: its Learn URLs test that the checker sees dead pages, missing anchors and
+      # retired training. They are not course links.
       - name: Canary - a missing Learn page and a missing anchor are reported
         run: |
           printf '%s\n' '- [gone](https://learn.microsoft.com/en-us/azure/search/link-health-canary-page-that-does-not-exist)' '- [anchor](https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search#link-health-canary-anchor)' '- [Create an Azure AI Search solution](https://learn.microsoft.com/en-us/training/modules/create-azure-cognitive-search-solution/)' > "$RUNNER_TEMP/canary.md"
           status=0; node scripts/check-links.mjs --files "$RUNNER_TEMP/canary.md" > canary.txt || status=$?
           cat canary.txt
           if [ "$status" -eq 0 ]; then echo "::error::The canary links passed: the checker cannot see dead pages"; exit 1; fi
-          grep -q "^- dead: .*canary-page" canary.txt && grep -q "^- anchor-missing: .*canary-anchor" canary.txt
-          # A retired training module that Learn serves, with HTTP 200, as an unrelated page.
-          grep -q "^- moved: .*create-azure-cognitive-search-solution" canary.txt
+          grep -q "^- dead: .*canary-page" canary.txt
+          grep -q "^- anchor-missing: .*canary-anchor" canary.txt
+          # A retired training module: Learn serves it, with HTTP 200, as an unrelated page (moved), or no longer serves it (dead).
+          grep -Eq "^- (moved|dead): .*create-azure-cognitive-search-solution" canary.txt
       - name: Links in changed files
         env:
           BASE_REF: ${{ github.base_ref }}
@@ -77,18 +80,22 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
+      # Keep this canary in every course: its Learn URLs test that the checker sees dead pages, missing anchors and
+      # retired training. They are not course links.
       - name: Canary - a missing Learn page and a missing anchor are reported
         run: |
           printf '%s\n' '- [gone](https://learn.microsoft.com/en-us/azure/search/link-health-canary-page-that-does-not-exist)' '- [anchor](https://learn.microsoft.com/en-us/azure/search/search-what-is-azure-search#link-health-canary-anchor)' '- [Create an Azure AI Search solution](https://learn.microsoft.com/en-us/training/modules/create-azure-cognitive-search-solution/)' > "$RUNNER_TEMP/canary.md"
           status=0; node scripts/check-links.mjs --files "$RUNNER_TEMP/canary.md" > canary.txt || status=$?
           cat canary.txt
           if [ "$status" -eq 0 ]; then echo "::error::The canary links passed: the checker cannot see dead pages"; exit 1; fi
-          grep -q "^- dead: .*canary-page" canary.txt && grep -q "^- anchor-missing: .*canary-anchor" canary.txt
-          # A retired training module that Learn serves, with HTTP 200, as an unrelated page.
-          grep -q "^- moved: .*create-azure-cognitive-search-solution" canary.txt
+          grep -q "^- dead: .*canary-page" canary.txt
+          grep -q "^- anchor-missing: .*canary-anchor" canary.txt
+          # A retired training module: Learn serves it, with HTTP 200, as an unrelated page (moved), or no longer serves it (dead).
+          grep -Eq "^- (moved|dead): .*create-azure-cognitive-search-solution" canary.txt
       - name: Check every link
         id: check
         continue-on-error: true
+        shell: bash
         env:
           EVENT: ${{ github.event_name }}
           FIX: ${{ inputs.fix }}
