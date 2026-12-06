@@ -23,7 +23,7 @@ export OLLAMA_BASE_URL=http://localhost:11434/v1
 export OLLAMA_MODEL=qwen2.5:1.5b
 ```
 
-The server root (`http://localhost:11434`) works too. Plain http is accepted only for `localhost`, `127.0.0.1` and `[::1]`; a remote Ollama server needs https.
+The server root (`http://localhost:11434`) works too. Plain http is accepted only for `localhost`, `127.0.0.1` and `[::1]`; a remote Ollama server needs https. `npm run compare` still treats a remote Ollama server as free: it prints a note when it uses one, and the report labels it `free (remote Ollama host)`. Whoever runs that host may be paying for it.
 
 ### OpenAI and Anthropic (paid)
 
@@ -32,7 +32,7 @@ Create an API key in the provider's console, then give it to the course in one o
 - **A `.env` file.** Copy `course/.env.example` to `course/.env` (git ignores `.env`), fill in only the providers you use, and pass it with `--env-file .env`. Variables already set in your shell take precedence over the file.
 - **Codespaces secrets.** In a codespace, add `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` as secrets in your GitHub account under **Settings → Codespaces → Secrets**, with access to this repository only. A codespace receives them as environment variables when it starts, so restart a running codespace after adding one.
 
-Never commit a key, paste one into an issue or put one in a file that git tracks. The adapters never print a key: error messages and reports are redacted, and a failed call reports its kind and HTTP status, not the provider's response body.
+Never commit a key, paste one into an issue or put one in a file that git tracks. The course never prints a key on purpose: a failed call reports its kind and HTTP status, not the provider's response body. As a second guard, `npm run compare` replaces the value of every variable whose name ends in `KEY`, `TOKEN`, `SECRET` or `PASSWORD` (such as `OPENAI_API_KEY`) in its console output and reports, when the value is at least 8 characters and is not a number or `true`/`false`.
 
 `course/.env.example` lists every variable: `OPENAI_BASE_URL` points the OpenAI adapter at another OpenAI-compatible host (https only), `ANTHROPIC_BASE_URL` overrides the Anthropic endpoint, and `PROVIDER_TIMEOUT_MS` sets the request timeout (default 60000).
 
@@ -53,13 +53,13 @@ npm run compare -- --help                                             # every op
 | `gpt-4.1-mini` | 0.40 | 1.60 |
 | `claude-haiku-4-5` | 1.00 | 5.00 |
 
-Check each provider's pricing page and pass your own prices with `--prices <file>`, a JSON file such as `{"gpt-4.1-mini": {"inputPerMillion": 0.4, "outputPerMillion": 1.6}}`. A model with no price shows "no price for this model" in the estimate and "some calls unpriced" in the report. In a terminal, the command then asks `Run the paid providers now? [y/N]`; anywhere else, or to skip the question, pass `--yes`. Without a yes it runs nothing and exits 3.
+Check each provider's pricing page and pass your own prices with `--prices <file>`, a JSON file such as `{"gpt-4.1-mini": {"inputPerMillion": 0.4, "outputPerMillion": 1.6}}`. The file must hold one JSON object, and each model in it needs `inputPerMillion` and `outputPerMillion` as finite, non-negative numbers; anything else is a usage error (exit 2). The file takes the place of the built-in prices, so list every paid model you run. A model with no price shows "no price for this model" in the estimate and "some calls unpriced" in the report. In a terminal, the command then asks `Run the paid providers now? [y/N]`; anywhere else, or to skip the question, pass `--yes`. Without a yes it runs nothing and exits 3.
 
 | Option | Meaning |
 |---|---|
 | `--providers <ids>` | Comma-separated: `ollama`, `openai`, `anthropic` |
 | `--repeats <n>` | Runs per case, 1 to 10 (default 3) |
-| `--judge <id>` | One configured provider judges every answer; by default each provider judges its own answers. A paid judge counts as a paid run |
+| `--judge <id>` | One configured provider judges every answer; by default each provider judges its own answers. Naming a paid provider here lets it judge without running the cases (the command notes `<id> runs as judge only (named with --judge)`), and its calls are included in the cost estimate and the confirmation |
 | `--no-judge` | Skip the judge (not together with `--judge`) |
 | `--yes` | Confirm the estimated cost without a prompt |
 | `--prices <file>` | Prices in US dollars per million tokens, as above |
@@ -73,19 +73,19 @@ Check each provider's pricing page and pass your own prices with `--prices <file
 | 2 | Usage or configuration error, such as an unknown or unconfigured provider, or a bad option |
 | 3 | A paid run was not confirmed |
 
-Every case runs at temperature 0, with the agent capped at six model turns, eight tool calls and two identical repeated calls. A rate-limited call waits and tries again up to three times. An authentication or configuration error stops that provider, and its remaining cases are reported as not run.
+Every case runs at temperature 0, with the agent capped at six model turns, eight tool calls and two identical repeated calls. A rate-limited call waits and tries again up to three times. An authentication or configuration error stops that provider, and its remaining cases are reported as not run. The same error from the judge stops judging for the rest of the run: the answers are still graded by the golden checks, and the report shows `judge stopped (auth error)` (or `config error`).
 
 ## Read the report
 
 Each run writes `compare-results/compare-<date>-<time>.md` and a `.json` file with the same data. The console prints one summary line per provider and the report's path.
 
-- **Where it ran.** The environment (local machine or GitHub Codespaces), Node version, platform, and how many times each case ran. The first table names each provider's model, host, billing (paid or free) and judge; a provider that judges its own answers is labelled **self-judged**, so read its judge scores with that in mind.
+- **Where it ran.** The environment (local machine or GitHub Codespaces), Node version, platform, and how many times each case ran. The first table names each provider's model, host, billing (`paid`, `free (local)` or `free (remote Ollama host)`) and judge; a provider that judges its own answers is labelled **self-judged**, so read its judge scores with that in mind.
 - **Pass rate per repeat and spread.** The pass rate over all runs, the passes in each repeat, and the spread from the worst repeat to the best. A wide spread means the model is not consistent even at temperature 0. The per-case table shows how many repeats of each case passed; in the regression comparison behind the gate, a case counts as passing only when every repeat passed.
 - **Tool-call accuracy.** The share of runs whose tool calls matched what the case expects (step 3.2's scoring), with mean precision and recall.
-- **Judge.** The mean score and pass rate, and how often the judge agrees with the golden checks (percent agreement and Cohen's kappa, as in step 4.2).
+- **Judge.** The mean score and pass rate, and how often the judge agrees with the golden checks (percent agreement and Cohen's kappa, as in step 4.2). `not judged` means no verdict was recorded, for example with `--no-judge`; `judge stopped (... error)` means an authentication or configuration error ended judging part-way.
 - **Format errors.** Counted apart from wrong answers: tool calls whose arguments were not a JSON object, and judge replies that did not parse as a verdict. A format error is a reply the code could not read, not a wrong decision.
 - **Provider errors.** Failed calls by kind, such as `auth`, `rate_limit`, `server`, `http` (a rejected request), `timeout` or `network`, and any runs not run.
-- **Cost and latency.** Total cost from the token counts the provider returned, tokens in and out, and latency per case at p50 and p95. Local providers show as free.
+- **Cost and latency.** Total cost from the token counts the provider returned, tokens in and out, and latency per case at p50 and p95. For a free provider the cost row shows its billing label instead of an amount.
 - **Gate.** Step 3.3's gate: pass rate at least 0.8 and no regressions against the first provider listed.
 
 Below the side-by-side tables, the report has passes per case and each provider's own step 5.3 report with its failing cases and reasons.
