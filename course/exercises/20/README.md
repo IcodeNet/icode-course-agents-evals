@@ -14,7 +14,7 @@ host application (the triage agent)
                                                                    harbour://kb/KB-12
 ```
 
-The [MCP architecture overview](https://modelcontextprotocol.io/docs/learn/architecture) names three roles: the **host** is the AI application, it creates one **client** per server connection, and each **server** provides context. A server can offer three kinds of thing:
+The [MCP architecture overview for revision 2025-11-25](https://modelcontextprotocol.io/docs/2025-11-25/learn/architecture) names three roles: the **host** is the AI application, it creates one **client** per server connection, and each **server** provides context. A server can offer three kinds of thing:
 
 - **Tools**: functions the model can ask to run, each with a name, a description and an input schema, just like Module 1.
 - **Resources**: data the application can read by URI, such as a policy document or a knowledge-base article.
