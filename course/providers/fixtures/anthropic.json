@@ -1,0 +1,156 @@
+{
+  "_note": "Synthetic Messages API exchanges for offline tests. Requests are stored without headers, so no key can appear here.",
+  "text": {
+    "request": {
+      "path": "/v1/messages",
+      "body": {
+        "model": "test-model",
+        "max_tokens": 1024,
+        "messages": [{ "role": "user", "content": "Where do I download last month's invoice?" }],
+        "temperature": 0,
+        "system": "You triage Harbour Analytics support tickets.",
+        "tools": [
+          {
+            "name": "lookup_account",
+            "description": "Look up a customer's plan, seat count and account status by customer name.",
+            "input_schema": {
+              "type": "object",
+              "properties": { "customer": { "type": "string", "description": "Exact customer name", "minLength": 1 } },
+              "required": ["customer"],
+              "additionalProperties": false
+            }
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "msg_test_1",
+        "type": "message",
+        "role": "assistant",
+        "model": "test-model",
+        "content": [{ "type": "text", "text": "Invoices are under Settings > Billing. Route to billing." }],
+        "stop_reason": "end_turn",
+        "usage": { "input_tokens": 130, "output_tokens": 15 }
+      }
+    }
+  },
+  "toolCall": {
+    "request": {
+      "path": "/v1/messages",
+      "body": {
+        "model": "test-model",
+        "max_tokens": 1024,
+        "messages": [{ "role": "user", "content": "Quayside Books cannot log in." }],
+        "temperature": 0
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "msg_test_2",
+        "type": "message",
+        "role": "assistant",
+        "model": "test-model",
+        "content": [{ "type": "tool_use", "id": "toolu_a1", "name": "lookup_account", "input": { "customer": "Quayside Books" } }],
+        "stop_reason": "tool_use",
+        "usage": { "input_tokens": 95, "output_tokens": 22 }
+      }
+    }
+  },
+  "multipleToolCalls": {
+    "request": {
+      "path": "/v1/messages",
+      "body": {
+        "model": "test-model",
+        "max_tokens": 1024,
+        "messages": [{ "role": "user", "content": "Compare Tidewater Foods and Quayside Books." }],
+        "temperature": 0
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "msg_test_3",
+        "type": "message",
+        "role": "assistant",
+        "model": "test-model",
+        "content": [
+          { "type": "text", "text": "Checking both accounts." },
+          { "type": "tool_use", "id": "toolu_b1", "name": "lookup_account", "input": { "customer": "Tidewater Foods" } },
+          { "type": "tool_use", "id": "toolu_b2", "name": "lookup_account", "input": { "customer": "Quayside Books" } }
+        ],
+        "stop_reason": "tool_use",
+        "usage": { "input_tokens": 100, "output_tokens": 45 }
+      }
+    }
+  },
+  "toolResultRoundTrip": {
+    "request": {
+      "path": "/v1/messages",
+      "body": {
+        "model": "test-model",
+        "max_tokens": 1024,
+        "messages": [
+          { "role": "user", "content": "Compare Tidewater Foods and Quayside Books." },
+          {
+            "role": "assistant",
+            "content": [
+              { "type": "text", "text": "Checking both accounts." },
+              { "type": "tool_use", "id": "toolu_b1", "name": "lookup_account", "input": { "customer": "Tidewater Foods" } },
+              { "type": "tool_use", "id": "toolu_b2", "name": "lookup_account", "input": { "customer": "Quayside Books" } }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              { "type": "tool_result", "tool_use_id": "toolu_b1", "content": "{\"plan\":\"business\",\"seats\":40,\"status\":\"active\"}" },
+              { "type": "tool_result", "tool_use_id": "toolu_b2", "content": "{\"plan\":\"starter\",\"seats\":3,\"status\":\"past_due\"}" }
+            ]
+          }
+        ],
+        "temperature": 0
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "msg_test_4",
+        "type": "message",
+        "role": "assistant",
+        "model": "test-model",
+        "content": [{ "type": "text", "text": "Tidewater Foods is active; Quayside Books is past due." }],
+        "stop_reason": "end_turn",
+        "usage": { "input_tokens": 180, "output_tokens": 16 }
+      }
+    }
+  },
+  "malformedArguments": {
+    "request": {
+      "path": "/v1/messages",
+      "body": {
+        "model": "test-model",
+        "max_tokens": 1024,
+        "messages": [{ "role": "user", "content": "Route this ticket." }],
+        "temperature": 0
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "msg_test_5",
+        "type": "message",
+        "role": "assistant",
+        "model": "test-model",
+        "content": [
+          { "type": "tool_use", "id": "toolu_c1", "name": "route_ticket", "input": "{\"category\": \"billing\", \"priority\":" },
+          { "type": "tool_use", "id": "toolu_c2", "name": "route_ticket", "input": ["billing"] },
+          { "type": "tool_use", "id": "toolu_c3", "name": "lookup_account", "input": { "customer": "Tidewater Foods" } }
+        ],
+        "stop_reason": "tool_use",
+        "usage": { "input_tokens": 75, "output_tokens": 33 }
+      }
+    }
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "_note": "Synthetic Chat Completions exchanges for offline tests. Requests are stored without headers, so no key can appear here.",
+  "text": {
+    "request": {
+      "path": "/chat/completions",
+      "body": {
+        "model": "test-model",
+        "messages": [
+          { "role": "system", "content": "You triage Harbour Analytics support tickets." },
+          { "role": "user", "content": "Where do I download last month's invoice?" }
+        ],
+        "temperature": 0,
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "lookup_account",
+              "description": "Look up a customer's plan, seat count and account status by customer name.",
+              "parameters": {
+                "type": "object",
+                "properties": { "customer": { "type": "string", "description": "Exact customer name", "minLength": 1 } },
+                "required": ["customer"],
+                "additionalProperties": false
+              }
+            }
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "chatcmpl-test-1",
+        "object": "chat.completion",
+        "model": "test-model",
+        "choices": [
+          {
+            "index": 0,
+            "message": { "role": "assistant", "content": "Invoices are under Settings > Billing. Route to billing." },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": { "prompt_tokens": 120, "completion_tokens": 14, "total_tokens": 134 }
+      }
+    }
+  },
+  "toolCall": {
+    "request": {
+      "path": "/chat/completions",
+      "body": {
+        "model": "test-model",
+        "messages": [{ "role": "user", "content": "Quayside Books cannot log in." }],
+        "temperature": 0
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "chatcmpl-test-2",
+        "object": "chat.completion",
+        "model": "test-model",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                { "id": "call_a1", "type": "function", "function": { "name": "lookup_account", "arguments": "{\"customer\":\"Quayside Books\"}" } }
+              ]
+            },
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": { "prompt_tokens": 90, "completion_tokens": 20, "total_tokens": 110 }
+      }
+    }
+  },
+  "multipleToolCalls": {
+    "request": {
+      "path": "/chat/completions",
+      "body": {
+        "model": "test-model",
+        "messages": [{ "role": "user", "content": "Compare Tidewater Foods and Quayside Books." }],
+        "temperature": 0
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "chatcmpl-test-3",
+        "object": "chat.completion",
+        "model": "test-model",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "Checking both accounts.",
+              "tool_calls": [
+                { "id": "call_b1", "type": "function", "function": { "name": "lookup_account", "arguments": "{\"customer\":\"Tidewater Foods\"}" } },
+                { "id": "call_b2", "type": "function", "function": { "name": "lookup_account", "arguments": "{\"customer\":\"Quayside Books\"}" } }
+              ]
+            },
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": { "prompt_tokens": 95, "completion_tokens": 41, "total_tokens": 136 }
+      }
+    }
+  },
+  "toolResultRoundTrip": {
+    "request": {
+      "path": "/chat/completions",
+      "body": {
+        "model": "test-model",
+        "messages": [
+          { "role": "user", "content": "Quayside Books cannot log in." },
+          {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              { "id": "call_a1", "type": "function", "function": { "name": "lookup_account", "arguments": "{\"customer\":\"Quayside Books\"}" } }
+            ]
+          },
+          { "role": "tool", "tool_call_id": "call_a1", "content": "{\"plan\":\"starter\",\"seats\":3,\"status\":\"past_due\"}" }
+        ],
+        "temperature": 0
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "chatcmpl-test-4",
+        "object": "chat.completion",
+        "model": "test-model",
+        "choices": [
+          {
+            "index": 0,
+            "message": { "role": "assistant", "content": "Quayside Books is past due: route to billing." },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": { "prompt_tokens": 140, "completion_tokens": 12, "total_tokens": 152 }
+      }
+    }
+  },
+  "malformedArguments": {
+    "request": {
+      "path": "/chat/completions",
+      "body": {
+        "model": "test-model",
+        "messages": [{ "role": "user", "content": "Route this ticket." }],
+        "temperature": 0
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": "chatcmpl-test-5",
+        "object": "chat.completion",
+        "model": "test-model",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                { "id": "call_c1", "type": "function", "function": { "name": "route_ticket", "arguments": "{\"category\": \"billing\", \"priority\":" } },
+                { "id": "call_c2", "type": "function", "function": { "name": "route_ticket", "arguments": "[\"billing\"]" } },
+                { "id": "call_c3", "type": "function", "function": { "name": "lookup_account", "arguments": "{\"customer\":\"Tidewater Foods\"}" } }
+              ]
+            },
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": { "prompt_tokens": 70, "completion_tokens": 30, "total_tokens": 100 }
+      }
+    }
+  }
+}

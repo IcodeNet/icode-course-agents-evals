@@ -42,7 +42,7 @@ jobs:
         run: npm run setup
       - run: npm run doctor
       - run: npm run typecheck
-      - name: Course tooling unit tests (engine pin, Learn boxes)
+      - name: Course tooling unit tests (engine pin, Learn boxes, provider adapters)
         run: npm run test:tools
       - run: npm run validate
       - name: Engine acceptance (starters fail, solutions pass, learner journey)
